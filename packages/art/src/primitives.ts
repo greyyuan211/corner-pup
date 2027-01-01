@@ -1,7 +1,7 @@
 export const TAU = Math.PI * 2;
 
 export const UI_FONT =
-  '"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif';
+  '"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,-apple-system,sans-serif';
 
 export function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -72,25 +72,92 @@ export function sparkle(
   c.fill();
 }
 
+// Ideographs, kana and full-width forms can break between any two characters.
+const CJK_BREAKABLE_RE = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF\u3000-\u303F]/;
+// Closing punctuation stays on the line of the character before it.
+const NO_LINE_START_RE = /[，。、；：？！）」』》〉】…,.;:?!)\]]/;
+
+interface WrapToken {
+  text: string;
+  spaceBefore: boolean;
+}
+
+function tokenizeForWrap(text: string): WrapToken[] {
+  const tokens: WrapToken[] = [];
+  let word = '';
+  let pendingSpace = false;
+  const flushWord = () => {
+    if (word) {
+      tokens.push({ text: word, spaceBefore: pendingSpace });
+      word = '';
+      pendingSpace = false;
+    }
+  };
+  for (const ch of text) {
+    if (/\s/.test(ch)) {
+      flushWord();
+      if (tokens.length > 0) pendingSpace = true;
+    } else if (NO_LINE_START_RE.test(ch) && !pendingSpace && (word || tokens.length > 0)) {
+      if (word) {
+        word += ch;
+      } else {
+        tokens[tokens.length - 1]!.text += ch;
+      }
+    } else if (CJK_BREAKABLE_RE.test(ch)) {
+      flushWord();
+      tokens.push({ text: ch, spaceBefore: pendingSpace });
+      pendingSpace = false;
+    } else {
+      word += ch;
+    }
+  }
+  flushWord();
+  return tokens;
+}
+
+/**
+ * Splits text into lines no wider than maxW. Words break at spaces, and
+ * Chinese or Japanese text can break between characters.
+ */
 export function wrapText(
   c: CanvasRenderingContext2D,
   text: string,
   maxW: number,
 ): string[] {
-  const words = text.split(' ');
   const lines: string[] = [];
   let cur = '';
-  for (const word of words) {
-    const candidate = cur ? `${cur} ${word}` : word;
+  for (const token of tokenizeForWrap(text)) {
+    const candidate = cur ? `${cur}${token.spaceBefore ? ' ' : ''}${token.text}` : token.text;
     if (c.measureText(candidate).width > maxW && cur) {
       lines.push(cur);
-      cur = word;
+      cur = token.text;
     } else {
       cur = candidate;
     }
   }
   if (cur) lines.push(cur);
   return lines;
+}
+
+/**
+ * Wraps like wrapText, then narrows the width as far as the line count allows
+ * so lines come out even and no lone word or character is left on the last one.
+ */
+export function wrapTextBalanced(
+  c: CanvasRenderingContext2D,
+  text: string,
+  maxW: number,
+): string[] {
+  const lines = wrapText(c, text, maxW);
+  if (lines.length < 2) return lines;
+  let lo = 1;
+  let hi = Math.ceil(maxW);
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (wrapText(c, text, mid).length <= lines.length) hi = mid;
+    else lo = mid + 1;
+  }
+  return wrapText(c, text, hi);
 }
 
 export function fitText(s: string, maxLen: number): string {

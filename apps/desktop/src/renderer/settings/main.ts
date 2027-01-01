@@ -8,6 +8,7 @@ import {
   type BigSisterLook,
   type Corner,
   type CpuLevel,
+  type Language,
   type LittleSisterLook,
   type PersistedState,
   type PlayAsSister,
@@ -15,6 +16,7 @@ import {
   type TalkPace,
 } from '@corner-pup/core';
 import { drawBigSisterTile, drawDesignTile, fitText } from '@corner-pup/art';
+import { applyPageLanguage } from '../i18n.js';
 
 let state: PersistedState = createDefaultState(Date.now());
 
@@ -41,6 +43,9 @@ const talkButtons = Array.from(
 );
 const mutedButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-muted]'),
+);
+const languageButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-language]'),
 );
 const cpuButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-cpu]'),
@@ -89,8 +94,15 @@ function drawBigPreview(): void {
   drawBigSisterTile(c, state.settings.bigSisterLook);
 }
 
+let shownLanguage: Language | null = null;
+
 function syncUI(): void {
   const s = state.settings;
+
+  if (s.language !== shownLanguage) {
+    shownLanguage = s.language;
+    applyPageLanguage(s.language, 'settings.windowTitle');
+  }
 
   for (const btn of designButtons) {
     const active = btn.dataset['design'] === s.littleSisterLook;
@@ -143,6 +155,10 @@ function syncUI(): void {
 
   for (const btn of mutedButtons) {
     btn.setAttribute('aria-pressed', String(s.muted) === btn.dataset['muted'] ? 'true' : 'false');
+  }
+
+  for (const btn of languageButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['language'] === s.language ? 'true' : 'false');
   }
 
   for (const btn of cpuButtons) {
@@ -282,6 +298,13 @@ for (const btn of mutedButtons) {
   btn.addEventListener('click', () => {
     const muted = btn.dataset['muted'] === 'true';
     void applyPatch({ muted });
+  });
+}
+
+for (const btn of languageButtons) {
+  btn.addEventListener('click', () => {
+    const language = btn.dataset['language'] as Language;
+    void applyPatch({ language });
   });
 }
 

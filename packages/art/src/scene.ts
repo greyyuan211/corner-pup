@@ -1,5 +1,15 @@
 import type { PupPalette } from './palette.js';
-import { clamp, ell, fitText, heartPath, rr, sparkle, TAU, UI_FONT, wrapText } from './primitives.js';
+import {
+  clamp,
+  ell,
+  fitText,
+  heartPath,
+  rr,
+  sparkle,
+  TAU,
+  UI_FONT,
+  wrapTextBalanced,
+} from './primitives.js';
 import { drawRacket } from './pup.js';
 
 export interface PetParticle {
@@ -229,7 +239,7 @@ export function drawSpeechBubble(
   c.font = `600 13px ${UI_FONT}`;
 
   const maxTextW = Math.max(120, Math.min(206, o.canvasWidth - 44));
-  const lines = wrapText(c, b.text, maxTextW);
+  const lines = wrapTextBalanced(c, b.text, maxTextW);
   const lh = 17;
   let w = 0;
   for (const line of lines) {

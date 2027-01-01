@@ -1,6 +1,7 @@
 import {
   COURT_WIDTH,
   getPlayerName,
+  getUiStrings,
   getRacketAngle,
   GROUND_Y,
   LEFT_IN,
@@ -9,6 +10,8 @@ import {
   RIGHT_IN,
   type BadmintonPlayer,
   type BadmintonState,
+  type BadmintonStrings,
+  type Language,
   type SisterRole,
 } from '@corner-pup/core';
 import { hexToRgb, inkOn, type PupPalette } from './palette.js';
@@ -61,6 +64,8 @@ export interface DrawBadmintonSceneOptions {
   focused?: boolean;
   hoveredButton?: 'pause' | 'close' | null;
   showPauseMessage?: boolean;
+  /** Language for the score board and court messages. English when left out. */
+  language?: Language;
 }
 
 function paletteForRole(
@@ -308,6 +313,7 @@ function drawBadmintonHud(
   littlePalette: PupPalette,
   bigPalette: PupPalette,
   hoveredButton: 'pause' | 'close' | null,
+  t: BadmintonStrings,
 ): void {
   const A = state.players[0];
   const B = state.players[1];
@@ -346,11 +352,11 @@ function drawBadmintonHud(
   c.textAlign = 'right';
   c.fillText(fitText(getPlayerName(state, B), 11), cx + w / 2 - 46, y + 17);
 
-  const cpuLabel = `${state.config.cpuLevel.charAt(0).toUpperCase()}${state.config.cpuLevel.slice(1)} computer`;
+  const cpuLabel = t.hudComputer(state.config.cpuLevel);
   c.fillStyle = '#7A6A5E';
   c.font = `600 11px ${UI_FONT}`;
   c.textAlign = 'left';
-  c.fillText('You', cx - w / 2 + 46, y + 32);
+  c.fillText(t.hudYou, cx - w / 2 + 46, y + 32);
   c.textAlign = 'right';
   c.fillText(cpuLabel, cx + w / 2 - 46, y + 32);
 
@@ -370,7 +376,7 @@ function drawBadmintonHud(
 
   c.fillStyle = '#7A6A5E';
   c.font = `600 10.5px ${UI_FONT}`;
-  c.fillText('Race to', cx, y + 16);
+  c.fillText(t.hudRaceTo, cx, y + 16);
   c.fillStyle = '#4A3B32';
   c.font = `800 15px ${UI_FONT}`;
   c.fillText(String(state.config.raceToPoints), cx, y + 32);
@@ -393,11 +399,11 @@ function drawBadmintonHud(
   c.fillStyle = '#4A3B32';
   c.font = `700 13px ${UI_FONT}`;
   c.textAlign = 'left';
-  c.fillText(`Rally ${state.rally}`, 26, 30.5);
+  c.fillText(t.hudRally(state.rally), 26, 30.5);
   c.fillStyle = '#7A6A5E';
   c.font = `600 11px ${UI_FONT}`;
   c.textAlign = 'right';
-  c.fillText(`Best ${state.bestRally}`, 138, 30.5);
+  c.fillText(t.hudBest(state.bestRally), 138, 30.5);
 
   // Top-right pause button
   c.save();
@@ -487,6 +493,7 @@ export function drawBadmintonScene(
   o: DrawBadmintonSceneOptions,
 ): void {
   const { state, littlePalette, bigPalette, timeSec } = o;
+  const t = getUiStrings(o.language ?? 'en').badminton;
 
   drawBadmintonCourt(c);
 
@@ -503,12 +510,12 @@ export function drawBadmintonScene(
   drawBadmintonPlayer(c, state, p0, paletteForRole(p0.role, littlePalette, bigPalette), timeSec);
   drawBadmintonPlayer(c, state, p1, paletteForRole(p1.role, littlePalette, bigPalette), timeSec);
 
-  drawBadmintonHud(c, state, littlePalette, bigPalette, o.hoveredButton ?? null);
+  drawBadmintonHud(c, state, littlePalette, bigPalette, o.hoveredButton ?? null, t);
   drawShuttle(c, state);
 
   if (state.paused) {
     if (o.showPauseMessage !== false) {
-      drawMessage(c, 'Paused', 'Press P or click the court to go on', 150);
+      drawMessage(c, t.paused, t.pausedHint, 150);
     }
   } else if (state.phase === 'over') {
     const winner = state.score[0] > state.score[1] ? 0 : 1;
@@ -516,23 +523,25 @@ export function drawBadmintonScene(
     const lo = Math.min(state.score[0], state.score[1]);
     drawMessage(
       c,
-      `${getPlayerName(state, state.players[winner])} wins ${hi} to ${lo}`,
-      'Press L to play again',
+      t.matchWon(getPlayerName(state, state.players[winner]), hi, lo),
+      t.playAgainHint,
       150,
     );
   } else if (state.phase === 'point') {
-    drawMessage(c, state.msg, state.why || null, 150);
+    const scorer = state.players[state.pointWinner ?? state.server];
+    const why = state.why === 'out' ? t.reasonOut : state.why === 'net' ? t.reasonNet : null;
+    drawMessage(c, t.scores(getPlayerName(state, scorer)), why, 150);
   } else if (state.banner > 0) {
-    drawMessage(c, "Let's play", null, 150);
+    drawMessage(c, t.letsPlay, null, 150);
   } else if (state.phase === 'serve' && state.server === 0 && state.fresh) {
     const focused = o.focused ?? true;
     drawMessage(
       c,
-      focused ? 'Press L to serve' : 'Click the court, then press L to serve',
-      'K serves short, J serves a drive. A and D move.',
+      focused ? t.pressToServe : t.clickThenServe,
+      t.firstServeHint,
       150,
     );
   } else if (state.phase === 'serve' && state.server === 0) {
-    drawMessage(c, null, 'Your serve: L high, K short, J drive', 122);
+    drawMessage(c, null, t.serveHint, 122);
   }
 }

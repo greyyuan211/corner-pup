@@ -40,7 +40,7 @@ export type ShotKind =
   | 'lift';
 export type GameAction = 'jump' | 'dive' | ShotInput;
 export type MatchPhase = 'serve' | 'rally' | 'point' | 'over';
-export type PointReason = '' | 'Out' | 'Into the net';
+export type PointReason = '' | 'out' | 'net';
 
 export interface CpuProfile {
   speed: number;
@@ -190,7 +190,8 @@ export interface BadmintonState {
   rally: number;
   bestRally: number;
   phase: MatchPhase;
-  msg: string;
+  /** Who won the last point, shown while the phase is 'point'. */
+  pointWinner: PlayerIndex | null;
   why: PointReason;
   msgT: number;
   serveT: number;
@@ -576,7 +577,7 @@ export function createBadmintonState(
     rally: 0,
     bestRally: Math.max(0, Math.floor(bestRally)),
     phase: 'serve',
-    msg: '',
+    pointWinner: null,
     why: '',
     msgT: 0,
     serveT: 0,
@@ -597,7 +598,7 @@ export function startNewMatch(state: BadmintonState, fresh = false): void {
   state.paused = false;
   state.fresh = fresh;
   state.banner = fresh ? 0 : BANNER_SEC;
-  state.msg = '';
+  state.pointWinner = null;
   state.why = '';
   state.msgT = 0;
   state.fx = [];
@@ -974,7 +975,7 @@ export function awardPoint(
   const lPlayer = state.players[winner === 0 ? 1 : 0];
   wPlayer.happyT = POINT_PAUSE_SEC;
   lPlayer.sadT = POINT_PAUSE_SEC;
-  state.msg = `${getPlayerName(state, wPlayer)} scores`;
+  state.pointWinner = winner;
   state.why = reason;
 
   events.push({
@@ -998,7 +999,7 @@ function handleShuttleLanded(state: BadmintonState, events: BadmintonEvent[]): v
       ? state.players[sh.lastHitter].side
       : landSide;
   const winner: PlayerIndex = loserSide === -1 ? 1 : 0;
-  const reason: PointReason = inBounds ? (sh.net ? 'Into the net' : '') : 'Out';
+  const reason: PointReason = inBounds ? (sh.net ? 'net' : '') : 'out';
   awardPoint(state, winner, reason, events);
 }
 

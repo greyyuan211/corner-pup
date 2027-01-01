@@ -11,28 +11,45 @@
       id="game-canvas"
       tabindex="0"
       aria-label="Badminton court. Use A and D to move, W to jump, S to dive, J to smash, K to drop, L to clear, P or Esc to pause."
+      data-i18n-aria="badminton.courtLabel"
     ></canvas>
 
     <div id="pause-backdrop" class="pause-backdrop" hidden>
       <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <div class="pause-head">
-          <h1 id="pause-title" class="pause-title">Paused</h1>
+          <h1 id="pause-title" class="pause-title" data-i18n="badminton.paused">Paused</h1>
           <span id="pause-wins" class="pause-stats"></span>
         </div>
 
         <div class="pause-options">
           <div class="field">
-            <span class="flabel">Computer</span>
-            <span class="seg" role="group" aria-label="Computer level">
-              <button type="button" data-cpu="easy" aria-pressed="false">Easy</button>
-              <button type="button" data-cpu="normal" aria-pressed="true">Normal</button>
-              <button type="button" data-cpu="hard" aria-pressed="false">Hard</button>
+            <span class="flabel" data-i18n="badminton.computer">Computer</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Computer level"
+              data-i18n-aria="badminton.computerLevel"
+            >
+              <button type="button" data-cpu="easy" aria-pressed="false" data-i18n="cpuLevels.easy">
+                Easy
+              </button>
+              <button type="button" data-cpu="normal" aria-pressed="true" data-i18n="cpuLevels.normal">
+                Normal
+              </button>
+              <button type="button" data-cpu="hard" aria-pressed="false" data-i18n="cpuLevels.hard">
+                Hard
+              </button>
             </span>
           </div>
 
           <div class="field">
-            <span class="flabel">Race to</span>
-            <span class="seg" role="group" aria-label="Points to win">
+            <span class="flabel" data-i18n="badminton.raceTo">Race to</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Points to win"
+              data-i18n-aria="badminton.pointsToWin"
+            >
               <button type="button" data-race="7" aria-pressed="true">7</button>
               <button type="button" data-race="11" aria-pressed="false">11</button>
               <button type="button" data-race="21" aria-pressed="false">21</button>
@@ -40,8 +57,8 @@
           </div>
 
           <div class="field">
-            <span class="flabel">You play</span>
-            <span class="seg" role="group" aria-label="Your pup">
+            <span class="flabel" data-i18n="badminton.youPlay">You play</span>
+            <span class="seg" role="group" aria-label="Your pup" data-i18n-aria="badminton.yourPup">
               <button type="button" data-play-as="little_sister" id="play-as-little" aria-pressed="true">
                 Pip
               </button>
@@ -52,19 +69,29 @@
           </div>
         </div>
 
-        <div class="pause-keys" aria-label="Keyboard controls">
-          <span><kbd>A</kbd> <kbd>D</kbd> Move</span>
-          <span><kbd>W</kbd> Jump</span>
-          <span><kbd>S</kbd> Dive</span>
-          <span><kbd>J</kbd> Smash</span>
-          <span><kbd>K</kbd> Drop</span>
-          <span><kbd>L</kbd> Clear</span>
+        <div
+          class="pause-keys"
+          aria-label="Keyboard controls"
+          data-i18n-aria="badminton.keyboardControls"
+        >
+          <span><kbd>A</kbd> <kbd>D</kbd> <span data-i18n="badminton.keys.move">Move</span></span>
+          <span><kbd>W</kbd> <span data-i18n="badminton.keys.jump">Jump</span></span>
+          <span><kbd>S</kbd> <span data-i18n="badminton.keys.dive">Dive</span></span>
+          <span><kbd>J</kbd> <span data-i18n="badminton.keys.smash">Smash</span></span>
+          <span><kbd>K</kbd> <span data-i18n="badminton.keys.drop">Drop</span></span>
+          <span><kbd>L</kbd> <span data-i18n="badminton.keys.clear">Clear</span></span>
         </div>
 
         <div class="pause-actions">
-          <button type="button" id="btn-resume" class="btn-primary">Resume</button>
-          <button type="button" id="btn-restart" class="btn-quiet">New match</button>
-          <button type="button" id="btn-close" class="btn-quiet">Close</button>
+          <button type="button" id="btn-resume" class="btn-primary" data-i18n="badminton.resume">
+            Resume
+          </button>
+          <button type="button" id="btn-restart" class="btn-quiet" data-i18n="badminton.newMatch">
+            New match
+          </button>
+          <button type="button" id="btn-close" class="btn-quiet" data-i18n="badminton.close">
+            Close
+          </button>
         </div>
       </div>
     </div>

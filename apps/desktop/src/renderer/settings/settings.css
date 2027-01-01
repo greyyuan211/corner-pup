@@ -17,7 +17,8 @@ body {
   padding: 0;
   background: var(--cream);
   color: var(--cocoa);
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
+    system-ui, -apple-system, sans-serif;
   font-size: 13px;
   line-height: 1.4;
 }
