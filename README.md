@@ -19,7 +19,9 @@ To remove it, open **Settings**, then **Apps**, then **Installed apps**, and uni
 
 - Hover over the little sister for the Pet, Feed and Play buttons, or use the tray icon menu.
 - Drag her to another corner and she walks back to the nearest one.
-- In badminton, **A** and **D** move, **W** jumps, **S** dives, **J** smashes, **K** drops and **L** clears. **P** or **Esc** pauses.
+- In 1 Player badminton you play the computer: **A** and **D** move, **W** jumps, **S** dives, **J** smashes, **K** drops and **L** clears. **P** or **Esc** pauses.
+- In 2 Players badminton two people share one keyboard. Player 1 uses **A** and **D** to move, **W** to jump, **S** to dive, **C** to clear, **V** to drop and **B** to smash. Player 2 uses the arrow keys to move, jump and dive, with **J** to smash, **K** to drop and **L** to clear. Only the server can serve. Choose the mode in the pause card or in Settings.
+- A swing (clear or drop) and a smash play different motions. Every key can be changed in Settings under Controls, or with Change keys on the pause card: click a key, then press the one you want. A key that is already used is swapped, and Reset keys brings the starting keys back.
 
 ## Development
 

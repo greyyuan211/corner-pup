@@ -1,3 +1,4 @@
+import { createDefaultKeybindings } from './keybindings.js';
 import type {
   BigSisterLook,
   CornerPupSettings,
@@ -102,6 +103,7 @@ export const DEFAULT_SETTINGS: CornerPupSettings = {
 };
 
 export const DEFAULT_GAME_PREFS: GamePrefs = {
+  mode: '2p',
   cpuLevel: 'normal',
   raceToPoints: 7,
   youPlay: 'little_sister',
@@ -134,5 +136,6 @@ export function createDefaultState(
     needs: createDefaultNeeds(nowMs),
     stats: { ...DEFAULT_STATS },
     gamePrefs: { ...DEFAULT_GAME_PREFS },
+    keybindings: createDefaultKeybindings(),
   };
 }

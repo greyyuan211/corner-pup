@@ -14,6 +14,9 @@ export type PlayAsSister = 'little_sister' | 'big_sister';
 
 export type Language = 'en' | 'zh';
 
+/** One person against the computer, or two people on one keyboard. */
+export type GameMode = '1p' | '2p';
+
 export type EarStyle = 'drop' | 'fold' | 'round' | 'puff';
 
 export type MarkKind = 'heart' | 'star' | 'freckles' | 'blaze';
@@ -81,6 +84,7 @@ export interface GameStats {
 }
 
 export interface GamePrefs {
+  mode: GameMode;
   cpuLevel: CpuLevel;
   raceToPoints: RaceToPoints;
   youPlay: PlayAsSister;
@@ -105,7 +109,14 @@ export interface PersistedState {
   needs: PetNeeds;
   stats: GameStats;
   gamePrefs: GamePrefs;
+  keybindings: KeybindingsState;
 }
+
+/**
+ * Player-set keys, as KeyboardEvent.code values. Each key names one group of
+ * actions: a game, its mode and a player, such as 'badminton:2p:1'.
+ */
+export type KeybindingsState = Record<string, Record<string, string>>;
 
 export type Clock = () => number;
 export type RandomSource = () => number;

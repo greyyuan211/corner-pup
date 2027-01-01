@@ -11,9 +11,10 @@ import {
   type PupPalette,
 } from './palette.js';
 import { ell, heartPath, rr, sparkle } from './primitives.js';
+import type { SwingTrail } from './swing-pose.js';
 
 export type PupEyeMode = 'open' | 'wide' | 'happy' | 'closed';
-export type PupMouthMode = 'w' | 'open' | 'o' | 'flat';
+export type PupMouthMode = 'w' | 'open' | 'o' | 'flat' | 'frown';
 
 export interface DrawPupOptions {
   x: number;
@@ -35,6 +36,13 @@ export interface DrawPupOptions {
   tilt?: number;
   racket?: boolean;
   racketAng?: number;
+  /** Where the racket hand sits, relative to its resting place. */
+  handDx?: number;
+  handDy?: number;
+  /** Frowning eyebrows, 0 to 1. */
+  brows?: number;
+  /** A streak behind the racket while it swings. */
+  trail?: SwingTrail;
 }
 
 function drawDropEar(
@@ -506,12 +514,53 @@ function drawMouth(c: CanvasRenderingContext2D, o: DrawPupOptions, p: PupPalette
     c.fillStyle = '#8E3A48';
     ell(c, 13, 14, 2.8, 3.2);
     c.fill();
+  } else if (m === 'frown') {
+    c.beginPath();
+    c.moveTo(7.5, 16);
+    c.quadraticCurveTo(13, 10.5, 18.5, 16);
+    c.stroke();
   } else {
     c.beginPath();
     c.moveTo(8.5, 13.5);
     c.lineTo(17.5, 13.5);
     c.stroke();
   }
+}
+
+function drawBrows(c: CanvasRenderingContext2D, amount: number, p: PupPalette): void {
+  c.strokeStyle = p.eye;
+  c.lineWidth = 2.6;
+  c.lineCap = 'round';
+  c.globalAlpha = Math.min(1, amount);
+  c.beginPath();
+  c.moveTo(-15, -14);
+  c.lineTo(-2, -9.5);
+  c.moveTo(25, -14);
+  c.lineTo(12, -9.5);
+  c.stroke();
+  c.globalAlpha = 1;
+}
+
+function drawSwingTrail(c: CanvasRenderingContext2D, trail: SwingTrail): void {
+  const a0 = trail.fromAng - Math.PI / 2;
+  const a1 = trail.toAng - Math.PI / 2;
+  const slash = trail.kind === 'slash';
+  const reach = slash ? 60 : 56;
+  const ccw = a1 < a0;
+  c.save();
+  c.lineCap = 'round';
+  c.globalAlpha = Math.max(0, Math.min(1, trail.alpha));
+  c.strokeStyle = slash ? 'rgba(242,138,123,0.4)' : 'rgba(245,214,150,0.5)';
+  c.lineWidth = slash ? 13 : 11;
+  c.beginPath();
+  c.arc(0, 0, reach, a0, a1, ccw);
+  c.stroke();
+  c.strokeStyle = slash ? '#F28A7B' : '#FFF1C9';
+  c.lineWidth = slash ? 5 : 4;
+  c.beginPath();
+  c.arc(0, 0, reach + 1, a0, a1, ccw);
+  c.stroke();
+  c.restore();
 }
 
 export function drawPup(c: CanvasRenderingContext2D, o: DrawPupOptions): void {
@@ -668,12 +717,21 @@ export function drawPup(c: CanvasRenderingContext2D, o: DrawPupOptions): void {
   ell(c, 11.5, 3.8, 1.5, 1);
   c.fill();
 
+  if (o.brows) drawBrows(c, o.brows, p);
   drawMouth(c, o, p);
   drawCrown(c, p);
   c.restore();
 
   if (o.racket) {
-    drawRacket(c, 20, -40 + bob, o.racketAng ?? 0.35, p);
+    const hx = 20 + (o.handDx ?? 0);
+    const hy = -40 + bob + (o.handDy ?? 0);
+    if (o.trail) {
+      c.save();
+      c.translate(hx, hy);
+      drawSwingTrail(c, o.trail);
+      c.restore();
+    }
+    drawRacket(c, hx, hy, o.racketAng ?? 0.35, p);
   } else {
     c.fillStyle = p.fur;
     ell(c, 21, -28 + bob, 7, 6);

@@ -1,9 +1,13 @@
 import {
+  buildKeyLabels,
   COURT_HEIGHT,
   COURT_WIDTH,
+  countsAsComputerWin,
   createBadmintonState,
   createDefaultState,
   getUiStrings,
+  keyEventCode,
+  resolveKeyCode,
   PHYSICS_STEP,
   setBadmintonPaused,
   startNewMatch,
@@ -15,7 +19,10 @@ import {
   type BadmintonInputState,
   type BadmintonState,
   type CpuLevel,
-  type GameAction,
+  type GameMode,
+  type KeyAction,
+  type KeyLabels,
+  type KeyLayoutMap,
   type Language,
   type PersistedState,
   type PlayAsSister,
@@ -30,6 +37,7 @@ import {
   HUD_PAUSE_BTN,
 } from '@corner-pup/art';
 import { applyPageLanguage } from '../i18n.js';
+import { loadKeyLayout, watchKeyLayout } from '../keyboard-layout.js';
 import { BadmintonAudio } from './sound.js';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -41,7 +49,12 @@ const playAsBigBtn = document.getElementById('play-as-big') as HTMLButtonElement
 const resumeBtn = document.getElementById('btn-resume') as HTMLButtonElement;
 const restartBtn = document.getElementById('btn-restart') as HTMLButtonElement;
 const closeBtn = document.getElementById('btn-close') as HTMLButtonElement;
+const changeKeysBtn = document.getElementById('btn-keys') as HTMLButtonElement;
+const pauseKeys = document.getElementById('pause-keys') as HTMLDivElement;
+const cpuField = document.getElementById('field-cpu') as HTMLDivElement;
+const playAsLabel = document.getElementById('play-as-label') as HTMLSpanElement;
 
+const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode]'));
 const cpuButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cpu]'));
 const raceButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-race]'));
 const playAsButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-play-as]'));
@@ -51,6 +64,7 @@ const audio = new BadmintonAudio();
 let appState: PersistedState = createDefaultState(Date.now());
 const game: BadmintonState = createBadmintonState(
   {
+    mode: appState.gamePrefs.mode,
     cpuLevel: appState.gamePrefs.cpuLevel,
     raceToPoints: appState.gamePrefs.raceToPoints,
     youPlay: appState.gamePrefs.youPlay,
@@ -60,7 +74,26 @@ const game: BadmintonState = createBadmintonState(
   appState.stats.bestRally,
 );
 
-const keys: BadmintonInputState = { left: false, right: false };
+// One set of held move keys per player. Player 1 is the pup on the left.
+const keys: [BadmintonInputState, BadmintonInputState] = [
+  { left: false, right: false },
+  { left: false, right: false },
+];
+
+function releaseAllKeys(): void {
+  for (const input of keys) {
+    input.left = false;
+    input.right = false;
+  }
+}
+
+let keyLayout: KeyLayoutMap | null = null;
+let keyLabels: KeyLabels = buildKeyLabels(appState.keybindings, 'badminton', game.config.mode);
+
+function refreshKeyLabels(): void {
+  keyLabels = buildKeyLabels(appState.keybindings, 'badminton', game.config.mode, keyLayout);
+  renderLegend();
+}
 let hoveredButton: 'pause' | 'close' | null = null;
 let focused = true;
 
@@ -103,6 +136,51 @@ function hudButtonAt(p: { x: number; y: number }): 'pause' | 'close' | null {
   return null;
 }
 
+function legendRow(labels: Readonly<Record<KeyAction, string>>, who: string | null): HTMLElement {
+  const t = getUiStrings(appState.settings.language).badminton.keys;
+  const row = document.createElement('div');
+  row.className = 'key-row';
+  if (who) {
+    const tag = document.createElement('span');
+    tag.className = 'key-who';
+    tag.textContent = who;
+    row.append(tag);
+  }
+  const items: ReadonlyArray<readonly [string, readonly string[]]> = [
+    [t.move, [labels.left, labels.right]],
+    [t.jump, [labels.jump]],
+    [t.dive, [labels.dive]],
+    [t.smash, [labels.smash]],
+    [t.drop, [labels.drop]],
+    [t.clear, [labels.clear]],
+  ];
+  for (const [name, caps] of items) {
+    const item = document.createElement('span');
+    item.className = 'key-item';
+    for (const cap of caps) {
+      const kbd = document.createElement('kbd');
+      kbd.textContent = cap;
+      item.append(kbd);
+    }
+    item.append(name);
+    row.append(item);
+  }
+  return row;
+}
+
+/** Shows the keys players have chosen, one row per player. */
+function renderLegend(): void {
+  const t = getUiStrings(appState.settings.language).badminton;
+  const [first, second] = keyLabels.players;
+  const rows: HTMLElement[] = [];
+  if (first) {
+    const twoPlayers = game.config.mode === '2p' && second;
+    rows.push(legendRow(first, twoPlayers ? t.hudPlayer1 : null));
+    if (twoPlayers) rows.push(legendRow(second, t.hudPlayer2));
+  }
+  pauseKeys.replaceChildren(...rows);
+}
+
 let shownLanguage: Language | null = null;
 
 function syncPauseUi(): void {
@@ -112,7 +190,16 @@ function syncPauseUi(): void {
     applyPageLanguage(language, 'badminton.windowTitle');
   }
   pauseBackdrop.hidden = !game.paused;
-  pauseWins.textContent = getUiStrings(language).badminton.wins(appState.stats.wins);
+  const strings = getUiStrings(language).badminton;
+  pauseWins.textContent = strings.wins(appState.stats.wins);
+
+  const twoPlayers = game.config.mode === '2p';
+  cpuField.hidden = twoPlayers;
+  playAsLabel.textContent = twoPlayers ? strings.leftPup : strings.youPlay;
+  for (const btn of modeButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['mode'] === game.config.mode ? 'true' : 'false');
+  }
+  refreshKeyLabels();
 
   playAsLittleBtn.textContent = fitText(appState.settings.littleSisterName || 'Pip', 12);
   playAsBigBtn.textContent = fitText(appState.settings.bigSisterName || 'Taro', 12);
@@ -141,7 +228,9 @@ function applyAppState(next: PersistedState): void {
   appState = next;
   audio.setMuted(next.settings.muted);
   game.bestRally = Math.max(game.bestRally, next.stats.bestRally);
+  releaseAllKeys();
   updateBadmintonConfig(game, {
+    mode: next.gamePrefs.mode,
     cpuLevel: next.gamePrefs.cpuLevel,
     raceToPoints: next.gamePrefs.raceToPoints,
     youPlay: next.gamePrefs.youPlay,
@@ -158,7 +247,8 @@ function handleEvents(events: readonly BadmintonEvent[]): void {
     } else if (ev.type === 'net') {
       audio.playNet();
     } else if (ev.type === 'point') {
-      audio.playPoint(ev.winner === 0);
+      // In 2 players both winners are people, so either gets the happy tone.
+      audio.playPoint(game.config.mode === '2p' || ev.winner === 0);
       if (ev.bestRally > appState.stats.bestRally) {
         void window.cornerPup.recordGameResult({ bestRally: ev.bestRally }).then((next) => {
           appState = next;
@@ -168,7 +258,7 @@ function handleEvents(events: readonly BadmintonEvent[]): void {
     } else if (ev.type === 'match_over') {
       audio.playMatchOver(ev.humanWon);
       void window.cornerPup
-        .recordGameResult({ bestRally: ev.bestRally, wonMatch: ev.humanWon })
+        .recordGameResult({ bestRally: ev.bestRally, wonMatch: countsAsComputerWin(ev) })
         .then((next) => {
           appState = next;
           syncPauseUi();
@@ -177,42 +267,8 @@ function handleEvents(events: readonly BadmintonEvent[]): void {
   }
 }
 
-type KeyIntent = 'left' | 'right' | 'pause' | GameAction;
-
-const KEY_CODE_MAP: Record<string, KeyIntent> = {
-  KeyA: 'left',
-  ArrowLeft: 'left',
-  KeyD: 'right',
-  ArrowRight: 'right',
-  KeyW: 'jump',
-  ArrowUp: 'jump',
-  KeyS: 'dive',
-  ArrowDown: 'dive',
-  KeyJ: 'smash',
-  KeyK: 'drop',
-  KeyL: 'clear',
-  KeyP: 'pause',
-  Escape: 'pause',
-};
-
-const KEY_CHAR_MAP: Record<string, KeyIntent> = {
-  a: 'left',
-  d: 'right',
-  w: 'jump',
-  s: 'dive',
-  j: 'smash',
-  k: 'drop',
-  l: 'clear',
-  p: 'pause',
-};
-
-function resolveKeyIntent(e: KeyboardEvent): KeyIntent | null {
-  return KEY_CODE_MAP[e.code] ?? KEY_CHAR_MAP[e.key.toLowerCase()] ?? null;
-}
-
 function pauseOnFocusLoss(): void {
-  keys.left = false;
-  keys.right = false;
+  releaseAllKeys();
   focused = false;
   if (!game.paused && (game.phase === 'rally' || game.phase === 'serve')) {
     setBadmintonPaused(game, true);
@@ -221,14 +277,16 @@ function pauseOnFocusLoss(): void {
 }
 
 window.addEventListener('keydown', (e) => {
-  const intent = resolveKeyIntent(e);
-  if (!intent) return;
+  const code = keyEventCode(e);
+  if (!code) return;
+  const route = resolveKeyCode(appState.keybindings, 'badminton', game.config.mode, code);
+  if (!route) return;
   e.preventDefault();
-  if (e.repeat && intent !== 'left' && intent !== 'right') return;
+  const isMove = route.type === 'action' && (route.action === 'left' || route.action === 'right');
+  if (e.repeat && !isMove) return;
 
-  if (intent === 'pause') {
-    keys.left = false;
-    keys.right = false;
+  if (route.type === 'pause') {
+    releaseAllKeys();
     toggleBadmintonPaused(game);
     syncPauseUi();
     if (!game.paused) {
@@ -237,21 +295,22 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (intent === 'left' || intent === 'right') {
-    if (game.paused) return;
-    keys[intent] = true;
+  if (game.paused) return;
+  const { player, action } = route;
+  if (action === 'left' || action === 'right') {
+    keys[player][action] = true;
     return;
   }
-
-  if (game.paused) return;
-  const events = triggerBadmintonAction(game, intent, keys);
+  const events = triggerBadmintonAction(game, action, keys, Math.random, player);
   handleEvents(events);
 });
 
 window.addEventListener('keyup', (e) => {
-  const intent = resolveKeyIntent(e);
-  if (intent === 'left' || intent === 'right') {
-    keys[intent] = false;
+  const code = keyEventCode(e);
+  if (!code) return;
+  const route = resolveKeyCode(appState.keybindings, 'badminton', game.config.mode, code);
+  if (route?.type === 'action' && (route.action === 'left' || route.action === 'right')) {
+    keys[route.player][route.action] = false;
   }
 });
 
@@ -285,8 +344,7 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (btn === 'pause') {
-    keys.left = false;
-    keys.right = false;
+    releaseAllKeys();
     toggleBadmintonPaused(game);
     syncPauseUi();
     return;
@@ -312,8 +370,7 @@ resumeBtn.addEventListener('click', () => {
 });
 
 restartBtn.addEventListener('click', () => {
-  keys.left = false;
-  keys.right = false;
+  releaseAllKeys();
   startNewMatch(game, false);
   syncPauseUi();
   canvas.focus({ preventScroll: true });
@@ -322,6 +379,21 @@ restartBtn.addEventListener('click', () => {
 closeBtn.addEventListener('click', () => {
   window.cornerPup.closeBadminton();
 });
+
+changeKeysBtn.addEventListener('click', () => {
+  window.cornerPup.openSettings('controls');
+});
+
+for (const btn of modeButtons) {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset['mode'] as GameMode;
+    void window.cornerPup.updateGamePrefs({ mode }).then((next) => {
+      applyAppState(next);
+      setBadmintonPaused(game, true);
+      syncPauseUi();
+    });
+  });
+}
 
 for (const btn of cpuButtons) {
   btn.addEventListener('click', () => {
@@ -380,6 +452,7 @@ function draw(timeSec: number): void {
     hoveredButton,
     showPauseMessage: false,
     language: appState.settings.language,
+    keyLabels,
   });
 }
 
@@ -392,6 +465,13 @@ async function init(): Promise<void> {
   startNewMatch(game, true);
   syncPauseUi();
   canvas.focus({ preventScroll: true });
+
+  keyLayout = await loadKeyLayout();
+  refreshKeyLabels();
+  watchKeyLayout((layout) => {
+    keyLayout = layout;
+    refreshKeyLabels();
+  });
 
   window.cornerPup.onStateChanged((next) => {
     const wasPaused = game.paused;

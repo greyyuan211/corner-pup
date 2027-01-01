@@ -226,6 +226,33 @@
         <h2 class="heading" data-i18n="settings.badminton">Badminton</h2>
         <div class="desktop-row">
           <div class="field">
+            <span class="flabel-auto" data-i18n="badminton.players">Players</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Number of players"
+              data-i18n-aria="badminton.playerCount"
+            >
+              <button
+                type="button"
+                data-mode="1p"
+                aria-pressed="false"
+                data-i18n="badminton.onePlayer"
+              >
+                1 Player
+              </button>
+              <button
+                type="button"
+                data-mode="2p"
+                aria-pressed="true"
+                data-i18n="badminton.twoPlayers"
+              >
+                2 Players
+              </button>
+            </span>
+          </div>
+
+          <div class="field" id="settings-field-cpu">
             <span class="flabel-auto" data-i18n="badminton.computer">Computer</span>
             <span
               class="seg"
@@ -260,7 +287,7 @@
           </div>
 
           <div class="field">
-            <span class="flabel-auto" data-i18n="badminton.youPlay">You play</span>
+            <span class="flabel-auto" id="settings-play-as-label">Left pup</span>
             <span class="seg" role="group" aria-label="Your pup" data-i18n-aria="badminton.yourPup">
               <button type="button" data-play-as="little_sister" id="settings-play-little" aria-pressed="true">
                 Pip
@@ -271,6 +298,49 @@
             </span>
           </div>
         </div>
+      </section>
+
+      <section class="group" id="controls" aria-labelledby="controls-heading">
+        <h2 class="heading" id="controls-heading" data-i18n="controls.heading">Controls</h2>
+        <div class="desktop-row">
+          <div class="field">
+            <span class="flabel-auto" data-i18n="controls.game">Game</span>
+            <span class="seg" role="group" aria-label="Game" data-i18n-aria="controls.game">
+              <button type="button" aria-pressed="true" data-i18n="settings.badminton">Badminton</button>
+            </span>
+          </div>
+          <div class="field">
+            <span class="flabel-auto" data-i18n="controls.players">Players</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Players"
+              data-i18n-aria="controls.players"
+            >
+              <button
+                type="button"
+                data-controls-mode="1p"
+                aria-pressed="false"
+                data-i18n="controls.onePlayer"
+              >
+                1 Player
+              </button>
+              <button
+                type="button"
+                data-controls-mode="2p"
+                aria-pressed="true"
+                data-i18n="controls.twoPlayers"
+              >
+                2 Players
+              </button>
+            </span>
+          </div>
+        </div>
+        <p class="hint" data-i18n="controls.hint">
+          Click a key, then press the key you want. Esc cancels.
+        </p>
+        <div id="controls-groups" class="kgroups"></div>
+        <p id="controls-note" class="knote" role="status" aria-live="polite"></p>
       </section>
     </main>
     <script type="module" src="./main.ts"></script>

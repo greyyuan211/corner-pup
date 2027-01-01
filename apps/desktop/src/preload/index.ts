@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   CornerPupSettings,
   GamePrefs,
+  KeybindingsState,
   PersistedState,
   TalkCategory,
 } from '@corner-pup/core';
@@ -11,6 +12,7 @@ import {
   type GameResultPayload,
   type PetCommandEvent,
   type PetMotionEvent,
+  type SettingsSection,
 } from '../shared/ipc.js';
 
 const api: CornerPupBridge = {
@@ -30,6 +32,17 @@ const api: CornerPupBridge = {
     ipcRenderer.invoke(IPC_CHANNELS.GAME_PREFS_UPDATE, patch) as Promise<PersistedState>,
   recordGameResult: (payload: GameResultPayload) =>
     ipcRenderer.invoke(IPC_CHANNELS.GAME_RECORD_RESULT, payload) as Promise<PersistedState>,
+  updateKeybindings: (next: KeybindingsState) =>
+    ipcRenderer.invoke(IPC_CHANNELS.KEYBINDINGS_UPDATE, next) as Promise<PersistedState>,
+  onSettingsSection: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, section: SettingsSection) => {
+      listener(section);
+    };
+    ipcRenderer.on(IPC_CHANNELS.SETTINGS_SECTION, handler);
+    return () => {
+      ipcRenderer.off(IPC_CHANNELS.SETTINGS_SECTION, handler);
+    };
+  },
   pet: (amount: number) =>
     ipcRenderer.invoke(IPC_CHANNELS.NEEDS_PET, amount) as Promise<PersistedState>,
   feedComplete: () =>
@@ -67,8 +80,8 @@ const api: CornerPupBridge = {
   updateTrayIcon: (dataUrl: string) => {
     ipcRenderer.send(IPC_CHANNELS.PET_TRAY_ICON, dataUrl);
   },
-  openSettings: () => {
-    ipcRenderer.send(IPC_CHANNELS.PET_OPEN_SETTINGS);
+  openSettings: (section?: SettingsSection) => {
+    ipcRenderer.send(IPC_CHANNELS.PET_OPEN_SETTINGS, section);
   },
   openBadminton: () => {
     ipcRenderer.send(IPC_CHANNELS.BADMINTON_OPEN);
