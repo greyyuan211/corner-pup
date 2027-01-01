@@ -1,6 +1,11 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startAutoUpdates, UPDATE_CHECK_INTERVAL_MS, type UpdaterLike } from '../src/main/updater';
+import {
+  startAutoUpdates,
+  UPDATE_CHECK_INTERVAL_MS,
+  type UpdateCheckLike,
+  type UpdaterLike,
+} from '../src/main/updater';
 
 // BIB-10: installed copies check the public release feed at start and every
 // 6 hours, download in the background and install when the app quits.
@@ -10,14 +15,28 @@ class FakeUpdater extends EventEmitter implements UpdaterLike {
   autoDownload = false;
   autoInstallOnAppQuit = false;
   checks = 0;
-  outcome: 'no-update' | 'offline' = 'no-update';
+  outcome: 'no-update' | 'offline' | 'download-fails' = 'no-update';
 
-  checkForUpdates(): Promise<unknown> {
+  checkForUpdates(): Promise<UpdateCheckLike | null> {
     this.checks += 1;
     if (this.outcome === 'offline') {
       const error = new Error('net::ERR_INTERNET_DISCONNECTED');
       this.emit('error', error);
       return Promise.reject(error);
+    }
+    if (this.outcome === 'download-fails') {
+      // Like electron-updater with autoDownload on: the check resolves with the
+      // download already started, and the download rejects after emitting 'error'.
+      const error = new Error(
+        'Cannot download "http://127.0.0.1/Corner-Pup-Setup-0.2.0.exe", status 404: Not Found',
+      );
+      const downloadPromise = new Promise<string[]>((_resolve, reject) => {
+        setTimeout(() => {
+          this.emit('error', error);
+          reject(error);
+        }, 0);
+      });
+      return Promise.resolve({ downloadPromise });
     }
     return Promise.resolve(null);
   }
@@ -67,7 +86,22 @@ describe('startAutoUpdates', () => {
     await vi.advanceTimersByTimeAsync(SIX_HOURS_MS);
 
     expect(updater.checks).toBe(2);
-    expect(log).toHaveBeenCalledWith('Update check failed: net::ERR_INTERNET_DISCONNECTED');
+    expect(log).toHaveBeenCalledWith('Update failed: net::ERR_INTERNET_DISCONNECTED');
+  });
+
+  // Vitest fails the run on an unhandled rejection, which is how this test
+  // notices a dropped downloadPromise.
+  it('logs a failed download of a found update and keeps checking', async () => {
+    const updater = new FakeUpdater();
+    updater.outcome = 'download-fails';
+    const log = vi.fn();
+    startAutoUpdates({ updater, enabled: true, log });
+    await vi.advanceTimersByTimeAsync(SIX_HOURS_MS);
+
+    expect(log).toHaveBeenCalledWith(
+      'Update failed: Cannot download "http://127.0.0.1/Corner-Pup-Setup-0.2.0.exe", status 404: Not Found',
+    );
+    expect(updater.checks).toBe(2);
   });
 
   it('stops checking once stopped', () => {
