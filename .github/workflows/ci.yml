@@ -37,3 +37,13 @@ jobs:
 
       - name: Electron launch check
         run: npm run test:launch
+
+      - name: Package Windows installer (not published)
+        run: npm run dist:win --workspace=@corner-pup/desktop
+
+      - name: Check installer files
+        shell: bash
+        run: |
+          version="$(node -p "require('./apps/desktop/package.json').version")"
+          test -f "apps/desktop/release/Corner-Pup-Setup-$version.exe"
+          test -f apps/desktop/release/latest.yml

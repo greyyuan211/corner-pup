@@ -1,0 +1,25 @@
+appId: io.github.greyyuan211.corner-pup
+productName: Corner Pup
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+electronLanguages:
+  - en-US
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: resources/icon.png
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: Corner-Pup-Setup-${version}.${ext}
+  include: resources/installer.nsh
+publish:
+  provider: github
+  owner: greyyuan211
+  repo: corner-pup
+  releaseType: release

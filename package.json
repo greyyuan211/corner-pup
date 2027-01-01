@@ -12,7 +12,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:launch": "vitest run --config apps/desktop/vitest.launch.config.mts",
-    "build": "tsc -b packages/core packages/art && npm run build --workspace=@corner-pup/desktop"
+    "build": "tsc -b packages/core packages/art && npm run build --workspace=@corner-pup/desktop",
+    "dist:win": "npm run build && npm run dist:win --workspace=@corner-pup/desktop",
+    "dist:win:publish": "npm run build && npm run dist:win:publish --workspace=@corner-pup/desktop"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
