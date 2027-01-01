@@ -7,7 +7,11 @@ export type SisterRole = 'little' | 'big';
 export type CourtSide = -1 | 1;
 export type PlayerIndex = 0 | 1;
 export type MatchPhase = 'serve' | 'rally' | 'point' | 'over';
-export type PointReason = '' | 'out' | 'net';
+/**
+ * Why a point ended. Tennis adds a ball that bounced twice ('bounce') and a
+ * serve that did not land in ('serve').
+ */
+export type PointReason = '' | 'out' | 'net' | 'bounce' | 'serve';
 
 /**
  * The two racket motions. A swing is the low-to-high forehand used by Clear,

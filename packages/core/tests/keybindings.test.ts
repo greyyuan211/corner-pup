@@ -284,6 +284,7 @@ describe('key labels', () => {
       clear: 'C',
       drop: 'V',
       smash: 'B',
+      hit: '',
     });
     expect(labels.players[1]?.jump).toBe('↑');
     expect(buildKeyLabels(createDefaultKeybindings(), 'badminton', '1p').players).toHaveLength(1);

@@ -33,7 +33,21 @@ interface SmokeResult {
     youPlay: string;
   };
   keybindings: Record<string, Record<string, string>>;
-  badminton: {
+  activeGame: string;
+  tennisPrefs: {
+    mode: string;
+    cpuLevel: string;
+    scoring: string;
+    raceToGames: number;
+    raceToPoints: number;
+    surface: string;
+    youPlay: string;
+  };
+  game: {
+    firstGame: string;
+    switchedGame: string;
+    activeGameAfterSwitch: string;
+    sameWindowAfterSwitch: boolean;
     bounds: { x: number; y: number; width: number; height: number };
     alwaysOnTop: boolean;
     focusable: boolean;
@@ -108,21 +122,44 @@ describe('Electron corner window launch check (BIB-6 spec)', () => {
         smash: 'KeyJ',
       });
 
-      expect(result.badminton).not.toBeNull();
+      // Tennis starts on the BIB-25 preview picks and has its own keys.
+      expect(result.tennisPrefs).toEqual({
+        mode: '2p',
+        cpuLevel: 'normal',
+        scoring: 'tennis',
+        raceToGames: 3,
+        raceToPoints: 7,
+        surface: 'grass',
+        youPlay: 'little_sister',
+      });
+      expect(result.keybindings['tennis:1p:0']).toMatchObject({ hit: 'KeyV', smash: 'KeyB' });
+      expect(result.keybindings['tennis:2p:1']).toMatchObject({
+        left: 'ArrowLeft',
+        hit: 'KeyL',
+        smash: 'KeyK',
+      });
+
+      expect(result.game).not.toBeNull();
+      const game = result.game!;
+      // The overlay opens on the saved game, then the other game swaps into the same window.
+      expect(game.firstGame).toBe('tennis');
+      expect(game.switchedGame).toBe('badminton');
+      expect(game.activeGameAfterSwitch).toBe('badminton');
+      expect(game.sameWindowAfterSwitch).toBe(true);
       const expectedOverlayHeight = Math.round(result.workArea.height * 0.45);
-      expect(Math.abs(result.badminton!.bounds.width - result.workArea.width)).toBeLessThanOrEqual(8);
-      expect(Math.abs(result.badminton!.bounds.height - expectedOverlayHeight)).toBeLessThanOrEqual(8);
+      expect(Math.abs(game.bounds.width - result.workArea.width)).toBeLessThanOrEqual(8);
+      expect(Math.abs(game.bounds.height - expectedOverlayHeight)).toBeLessThanOrEqual(8);
       expect(
         Math.abs(
-          result.badminton!.bounds.y -
+          game.bounds.y -
             (result.workArea.y + result.workArea.height - expectedOverlayHeight),
         ),
       ).toBeLessThanOrEqual(8);
-      expect(result.badminton!.alwaysOnTop).toBe(true);
-      expect(result.badminton!.focusable).toBe(true);
-      expect(result.badminton!.visible).toBe(true);
-      expect(result.badminton!.petHiddenWhilePlaying).toBe(true);
-      expect(result.badminton!.petRestoredAfterClose).toBe(true);
+      expect(game.alwaysOnTop).toBe(true);
+      expect(game.focusable).toBe(true);
+      expect(game.visible).toBe(true);
+      expect(game.petHiddenWhilePlaying).toBe(true);
+      expect(game.petRestoredAfterClose).toBe(true);
     } finally {
       rmSync(userDataDir, { recursive: true, force: true });
     }

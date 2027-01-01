@@ -15,7 +15,11 @@ import {
   type BigSisterLook,
   type Corner,
   type CpuLevel,
+  type GameId,
   type GameMode,
+  type RaceToGames,
+  type TennisScoring,
+  type TennisSurface,
   type KeyAction,
   type KeyGroupId,
   type KeyLayoutMap,
@@ -69,6 +73,22 @@ const playAsButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-play-as]'),
 );
 const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode]'));
+const tmodeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tmode]'));
+const tcpuButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tcpu]'));
+const traceButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-trace]'));
+const tscoringButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tscoring]'));
+const tgamesButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tgames]'));
+const tsurfaceButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tsurface]'));
+const tplayAsButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tplay-as]'));
+const controlsGameButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-controls-game]'),
+);
+const settingsTcpuField = document.getElementById('settings-tfield-cpu') as HTMLDivElement;
+const settingsTgamesField = document.getElementById('settings-tfield-games') as HTMLDivElement;
+const settingsTraceField = document.getElementById('settings-tfield-race') as HTMLDivElement;
+const settingsTplayAsLabel = document.getElementById('settings-tplay-as-label') as HTMLSpanElement;
+const settingsTplayLittle = document.getElementById('settings-tplay-little') as HTMLButtonElement;
+const settingsTplayBig = document.getElementById('settings-tplay-big') as HTMLButtonElement;
 const controlsModeButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-controls-mode]'),
 );
@@ -203,6 +223,38 @@ function syncUI(): void {
   for (const btn of modeButtons) {
     btn.setAttribute('aria-pressed', btn.dataset['mode'] === state.gamePrefs.mode ? 'true' : 'false');
   }
+
+  const tp = state.tennisPrefs;
+  const tTwoPlayers = tp.mode === '2p';
+  const pointsRace = tp.scoring === 'points';
+  settingsTcpuField.hidden = tTwoPlayers;
+  settingsTgamesField.hidden = pointsRace;
+  settingsTraceField.hidden = !pointsRace;
+  settingsTplayAsLabel.textContent = tTwoPlayers ? strings.badminton.leftPup : strings.badminton.youPlay;
+  for (const btn of tmodeButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['tmode'] === tp.mode ? 'true' : 'false');
+  }
+  for (const btn of tcpuButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['tcpu'] === tp.cpuLevel ? 'true' : 'false');
+  }
+  for (const btn of traceButtons) {
+    btn.setAttribute('aria-pressed', Number(btn.dataset['trace']) === tp.raceToPoints ? 'true' : 'false');
+  }
+  for (const btn of tscoringButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['tscoring'] === tp.scoring ? 'true' : 'false');
+  }
+  for (const btn of tgamesButtons) {
+    btn.setAttribute('aria-pressed', Number(btn.dataset['tgames']) === tp.raceToGames ? 'true' : 'false');
+  }
+  for (const btn of tsurfaceButtons) {
+    btn.textContent = strings.tennis.surfaces[btn.dataset['tsurface'] as TennisSurface];
+    btn.setAttribute('aria-pressed', btn.dataset['tsurface'] === tp.surface ? 'true' : 'false');
+  }
+  for (const btn of tplayAsButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['tplayAs'] === tp.youPlay ? 'true' : 'false');
+  }
+  settingsTplayLittle.textContent = fitText(s.littleSisterName || 'Pip', 12);
+  settingsTplayBig.textContent = fitText(s.bigSisterName || 'Taro', 12);
   syncControls();
 
   settingsPlayLittle.textContent = fitText(s.littleSisterName || 'Pip', 12);
@@ -217,15 +269,6 @@ function syncUI(): void {
 
 // ---- Controls: click a cap, press a key ------------------------------------
 
-const ACTION_ORDER: readonly KeyAction[] = [
-  'left',
-  'right',
-  'jump',
-  'dive',
-  'smash',
-  'drop',
-  'clear',
-];
 
 interface Listening {
   group: KeyGroupId;
@@ -235,12 +278,18 @@ interface Listening {
 let keyLayout: KeyLayoutMap | null = null;
 let listening: Listening | null = null;
 let controlsMode: GameMode | null = null;
+let controlsGame: GameId | null = null;
 let controlsNoteText = '';
 let suppressCapClickUntil = 0;
 let rebuildingControls = false;
 
+function shownControlsGame(): GameId {
+  return controlsGame ?? state.activeGame;
+}
+
 function shownControlsMode(): GameMode {
-  return controlsMode ?? state.gamePrefs.mode;
+  if (controlsMode) return controlsMode;
+  return shownControlsGame() === 'tennis' ? state.tennisPrefs.mode : state.gamePrefs.mode;
 }
 
 function setNote(text: string): void {
@@ -256,11 +305,15 @@ function capLabel(group: KeyGroupId, action: KeyAction): string {
 function syncControls(): void {
   const t = getUiStrings(state.settings.language).controls;
   const mode = shownControlsMode();
+  const game = shownControlsGame();
+  for (const btn of controlsGameButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['controlsGame'] === game ? 'true' : 'false');
+  }
   for (const btn of controlsModeButtons) {
     btn.setAttribute('aria-pressed', btn.dataset['controlsMode'] === mode ? 'true' : 'false');
   }
 
-  const groups = keyGroupsFor('badminton', mode);
+  const groups = keyGroupsFor(game, mode);
   const blocks: HTMLElement[] = [];
   for (const spec of groups) {
     const block = document.createElement('div');
@@ -289,7 +342,7 @@ function syncControls(): void {
 
     const grid = document.createElement('div');
     grid.className = 'kgrid';
-    for (const action of ACTION_ORDER) {
+    for (const action of spec.actions) {
       const cell = document.createElement('div');
       cell.className = 'kcell';
       const name = document.createElement('span');
@@ -327,7 +380,7 @@ function syncControls(): void {
     caps[0]?.focus();
   }
   if (!listening && controlsNoteText === '') {
-    const labels = buildKeyLabels(state.keybindings, 'badminton', mode, keyLayout);
+    const labels = buildKeyLabels(state.keybindings, game, mode, keyLayout);
     controlsNote.textContent = t.pauseNote(labels.pause);
   } else {
     controlsNote.textContent = controlsNoteText;
@@ -411,6 +464,16 @@ for (const btn of modeButtons) {
   });
 }
 
+for (const btn of controlsGameButtons) {
+  btn.addEventListener('click', () => {
+    stopListening();
+    controlsGame = btn.dataset['controlsGame'] as GameId;
+    controlsMode = null;
+    setNote('');
+    syncControls();
+  });
+}
+
 for (const btn of controlsModeButtons) {
   btn.addEventListener('click', () => {
     stopListening();
@@ -433,6 +496,13 @@ async function applyGamePrefs(
   patch: Parameters<typeof window.cornerPup.updateGamePrefs>[0],
 ): Promise<void> {
   state = await window.cornerPup.updateGamePrefs(patch);
+  syncUI();
+}
+
+async function applyTennisPrefs(
+  patch: Parameters<typeof window.cornerPup.updateTennisPrefs>[0],
+): Promise<void> {
+  state = await window.cornerPup.updateTennisPrefs(patch);
   syncUI();
 }
 
@@ -565,6 +635,48 @@ for (const btn of playAsButtons) {
   btn.addEventListener('click', () => {
     const youPlay = btn.dataset['playAs'] as PlayAsSister;
     void applyGamePrefs({ youPlay });
+  });
+}
+
+for (const btn of tmodeButtons) {
+  btn.addEventListener('click', () => {
+    void applyTennisPrefs({ mode: btn.dataset['tmode'] as GameMode });
+  });
+}
+
+for (const btn of tcpuButtons) {
+  btn.addEventListener('click', () => {
+    void applyTennisPrefs({ cpuLevel: btn.dataset['tcpu'] as CpuLevel });
+  });
+}
+
+for (const btn of traceButtons) {
+  btn.addEventListener('click', () => {
+    void applyTennisPrefs({ raceToPoints: Number(btn.dataset['trace']) as RaceToPoints });
+  });
+}
+
+for (const btn of tscoringButtons) {
+  btn.addEventListener('click', () => {
+    void applyTennisPrefs({ scoring: btn.dataset['tscoring'] as TennisScoring });
+  });
+}
+
+for (const btn of tgamesButtons) {
+  btn.addEventListener('click', () => {
+    void applyTennisPrefs({ raceToGames: Number(btn.dataset['tgames']) as RaceToGames });
+  });
+}
+
+for (const btn of tsurfaceButtons) {
+  btn.addEventListener('click', () => {
+    void applyTennisPrefs({ surface: btn.dataset['tsurface'] as TennisSurface });
+  });
+}
+
+for (const btn of tplayAsButtons) {
+  btn.addEventListener('click', () => {
+    void applyTennisPrefs({ youPlay: btn.dataset['tplayAs'] as PlayAsSister });
   });
 }
 

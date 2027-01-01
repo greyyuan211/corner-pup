@@ -10,6 +10,7 @@ import {
   isBigSisterLook,
   isCorner,
   isCpuLevel,
+  isGameId,
   isGameMode,
   isLanguage,
   isLittleSisterLook,
@@ -19,18 +20,21 @@ import {
   LANGUAGE_IDS,
   LANGUAGE_NAMES,
   languageFromLocale,
+  mergeTennisPrefs,
   sanitizeLittleSisterColors,
   sanitizeKeybindings,
   sanitizeName,
   TalkScheduler,
   type Corner,
   type CornerPupSettings,
+  type GameId,
   type GamePrefs,
   type KeybindingsState,
   type Language,
   type PersistedState,
   type TalkCategory,
   type TalkPace,
+  type TennisPrefs,
 } from '@corner-pup/core';
 import {
   IPC_CHANNELS,
@@ -53,6 +57,8 @@ import {
   PET_WINDOW_HEIGHT,
   PET_WINDOW_WIDTH,
 } from './window-bounds.js';
+
+const GAME_IDS: readonly GameId[] = ['badminton', 'tennis'];
 
 const IS_SMOKE_TEST = process.env['CORNER_PUP_SMOKE_TEST'] === '1';
 const CAPTURE_DIR = process.env['CORNER_PUP_CAPTURE_DIR'] || '';
@@ -331,6 +337,26 @@ function updateGamePrefs(patch: Partial<GamePrefs>): PersistedState {
   return state;
 }
 
+function updateTennisPrefs(patch: Partial<TennisPrefs>): PersistedState {
+  state = {
+    ...state,
+    tennisPrefs: mergeTennisPrefs(state.tennisPrefs, patch),
+  };
+  persistNow();
+  broadcastState();
+  return state;
+}
+
+/** Picks the game the overlay shows and the Play button opens. */
+function setActiveGame(game: unknown): PersistedState {
+  if (!isGameId(game) || game === state.activeGame) return state;
+  state = { ...state, activeGame: game };
+  persistNow();
+  broadcastState();
+  rebuildTrayMenu();
+  return state;
+}
+
 function updateKeybindings(raw: KeybindingsState): PersistedState {
   state = {
     ...state,
@@ -342,21 +368,18 @@ function updateKeybindings(raw: KeybindingsState): PersistedState {
 }
 
 function recordGameResult(payload: GameResultPayload): PersistedState {
+  const tennis = payload.game === 'tennis';
+  const current = tennis ? state.tennisStats : state.stats;
   const nextBest =
     typeof payload.bestRally === 'number' &&
     Number.isFinite(payload.bestRally) &&
     payload.bestRally >= 0
-      ? Math.max(state.stats.bestRally, Math.floor(payload.bestRally))
-      : state.stats.bestRally;
-  const nextWins = state.stats.wins + (payload.wonMatch === true ? 1 : 0);
-  if (nextBest !== state.stats.bestRally || nextWins !== state.stats.wins) {
-    state = {
-      ...state,
-      stats: {
-        bestRally: nextBest,
-        wins: nextWins,
-      },
-    };
+      ? Math.max(current.bestRally, Math.floor(payload.bestRally))
+      : current.bestRally;
+  const nextWins = current.wins + (payload.wonMatch === true ? 1 : 0);
+  if (nextBest !== current.bestRally || nextWins !== current.wins) {
+    const next = { bestRally: nextBest, wins: nextWins };
+    state = tennis ? { ...state, tennisStats: next } : { ...state, stats: next };
     persistNow();
     broadcastState();
   }
@@ -378,7 +401,12 @@ function restorePetAfterGame(): void {
   rebuildTrayMenu();
 }
 
-function openBadmintonWindow(): void {
+/**
+ * Opens the overlay on a game. With no game named it opens the one played
+ * last. If the overlay is already open, it switches to that game.
+ */
+function openGameWindow(game?: GameId): void {
+  if (game) setActiveGame(game);
   if (gameWindow && !gameWindow.isDestroyed()) {
     if (gameWindow.isMinimized()) gameWindow.restore();
     gameWindow.show();
@@ -435,7 +463,7 @@ function openBadmintonWindow(): void {
 
   win.on('blur', () => {
     if (!win.isDestroyed()) {
-      win.webContents.send(IPC_CHANNELS.BADMINTON_BLUR);
+      win.webContents.send(IPC_CHANNELS.GAME_BLUR);
     }
   });
 
@@ -455,7 +483,7 @@ function openBadmintonWindow(): void {
   rebuildTrayMenu();
 }
 
-function closeBadmintonWindow(): void {
+function closeGameWindow(): void {
   if (gameWindow && !gameWindow.isDestroyed()) {
     gameWindow.close();
   }
@@ -538,6 +566,7 @@ function rebuildTrayMenu(): void {
     },
   });
 
+  const gameOpen = Boolean(gameWindow && !gameWindow.isDestroyed());
   const menu = Menu.buildFromTemplate([
     {
       label: visible ? t.hide(petName) : t.show(petName),
@@ -554,14 +583,23 @@ function rebuildTrayMenu(): void {
       },
     },
     {
-      label: gameWindow && !gameWindow.isDestroyed() ? t.closeBadminton : t.playBadminton,
-      click: () => {
-        if (gameWindow && !gameWindow.isDestroyed()) {
-          closeBadmintonWindow();
-        } else {
-          openBadmintonWindow();
-        }
-      },
+      label: t.play,
+      submenu: [
+        ...GAME_IDS.map(
+          (id): Electron.MenuItemConstructorOptions => ({
+            label: id === 'badminton' ? t.playBadminton : t.playTennis,
+            type: 'radio',
+            checked: gameOpen && state.activeGame === id,
+            click: () => openGameWindow(id),
+          }),
+        ),
+        ...(gameOpen
+          ? [
+              { type: 'separator' } as const,
+              { label: t.closeGame, click: () => closeGameWindow() },
+            ]
+          : []),
+      ],
     },
     {
       label: t.talks,
@@ -691,6 +729,14 @@ function registerIpc(): void {
     return updateGamePrefs(patch);
   });
 
+  ipcMain.handle(IPC_CHANNELS.TENNIS_PREFS_UPDATE, (_event, patch: Partial<TennisPrefs>) => {
+    return updateTennisPrefs(patch);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.ACTIVE_GAME_SET, (_event, game: unknown) => {
+    return setActiveGame(game);
+  });
+
   ipcMain.handle(IPC_CHANNELS.KEYBINDINGS_UPDATE, (_event, next: KeybindingsState) => {
     return updateKeybindings(next);
   });
@@ -772,12 +818,12 @@ function registerIpc(): void {
     openSettingsWindow(section === 'controls' ? section : undefined);
   });
 
-  ipcMain.on(IPC_CHANNELS.BADMINTON_OPEN, () => {
-    openBadmintonWindow();
+  ipcMain.on(IPC_CHANNELS.GAME_OPEN, (_event, game?: unknown) => {
+    openGameWindow(isGameId(game) ? game : undefined);
   });
 
-  ipcMain.on(IPC_CHANNELS.BADMINTON_CLOSE, () => {
-    closeBadmintonWindow();
+  ipcMain.on(IPC_CHANNELS.GAME_CLOSE, () => {
+    closeGameWindow();
   });
 
   ipcMain.handle(IPC_CHANNELS.PET_REQUEST_LINE, (_event, category: TalkCategory) => {
@@ -862,9 +908,10 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
     }
   }
 
-  // Verify opening and closing the badminton overlay window.
-  openBadmintonWindow();
-  let badmintonSummary: Record<string, unknown> | null = null;
+  // Verify opening the overlay on the saved game, switching games in the same
+  // window, and closing it.
+  openGameWindow();
+  let gameSummary: Record<string, unknown> | null = null;
   if (gameWindow) {
     await new Promise<void>((resolve) => {
       if (!gameWindow || !gameWindow.webContents.isLoading()) {
@@ -875,7 +922,12 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
     });
     await new Promise((r) => setTimeout(r, 450));
 
-    badmintonSummary = {
+    const shownGame = (): Promise<unknown> =>
+      gameWindow!.webContents.executeJavaScript('document.documentElement.dataset.game');
+    const firstGame = await shownGame();
+
+    gameSummary = {
+      firstGame,
       bounds: gameWindow.getBounds(),
       alwaysOnTop: gameWindow.isAlwaysOnTop(),
       focusable: gameWindow.isFocusable(),
@@ -885,12 +937,34 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
 
     if (CAPTURE_DIR) {
       const gameImage = await gameWindow.webContents.capturePage();
-      writeFileSync(join(CAPTURE_DIR, 'badminton-window.png'), gameImage.toPNG());
+      writeFileSync(join(CAPTURE_DIR, `${String(firstGame)}-window.png`), gameImage.toPNG());
 
-      gameWindow.webContents.send(IPC_CHANNELS.BADMINTON_BLUR);
+      // Serve and let the ball fly, so the capture shows a rally.
+      for (const type of ['keyDown', 'keyUp'] as const) {
+        gameWindow.webContents.sendInputEvent({ type, keyCode: 'V' });
+      }
+      await new Promise((r) => setTimeout(r, 650));
+      const rallyImage = await gameWindow.webContents.capturePage();
+      writeFileSync(join(CAPTURE_DIR, `${String(firstGame)}-rally.png`), rallyImage.toPNG());
+
+      gameWindow.webContents.send(IPC_CHANNELS.GAME_BLUR);
       await new Promise((r) => setTimeout(r, 200));
       const pausedImage = await gameWindow.webContents.capturePage();
-      writeFileSync(join(CAPTURE_DIR, 'badminton-paused.png'), pausedImage.toPNG());
+      writeFileSync(join(CAPTURE_DIR, `${String(firstGame)}-paused.png`), pausedImage.toPNG());
+    }
+
+    // The other game opens in the same window, as it does from the pause card
+    // and the tray menu.
+    const other: GameId = firstGame === 'tennis' ? 'badminton' : 'tennis';
+    const windowsBefore = BrowserWindow.getAllWindows().length;
+    openGameWindow(other);
+    await new Promise((r) => setTimeout(r, 450));
+    gameSummary['switchedGame'] = await shownGame();
+    gameSummary['activeGameAfterSwitch'] = state.activeGame;
+    gameSummary['sameWindowAfterSwitch'] = BrowserWindow.getAllWindows().length === windowsBefore;
+    if (CAPTURE_DIR) {
+      const otherImage = await gameWindow.webContents.capturePage();
+      writeFileSync(join(CAPTURE_DIR, `${other}-window.png`), otherImage.toPNG());
     }
 
     const closedPromise = new Promise<void>((resolve) => {
@@ -900,10 +974,10 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
       }
       gameWindow.once('closed', () => resolve());
     });
-    closeBadmintonWindow();
+    closeGameWindow();
     await closedPromise;
     await new Promise((r) => setTimeout(r, 150));
-    badmintonSummary['petRestoredAfterClose'] = win.isVisible();
+    gameSummary['petRestoredAfterClose'] = win.isVisible();
   }
 
   const summary = {
@@ -919,7 +993,9 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
     settings: state.settings,
     gamePrefs: state.gamePrefs,
     keybindings: state.keybindings,
-    badminton: badmintonSummary,
+    activeGame: state.activeGame,
+    tennisPrefs: state.tennisPrefs,
+    game: gameSummary,
   };
   writeFileSync(
     join(app.getPath('userData'), 'smoke-result.json'),

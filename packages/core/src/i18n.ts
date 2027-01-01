@@ -5,6 +5,7 @@ import type {
   Language,
   LittleSisterLook,
   TalkPace,
+  TennisSurface,
 } from './types.js';
 
 export const LANGUAGE_IDS: readonly Language[] = ['en', 'zh'];
@@ -82,14 +83,17 @@ export interface SettingsStrings {
   soundMuted: string;
   language: string;
   badminton: string;
+  tennis: string;
 }
 
 export interface TrayStrings {
   show: (name: string) => string;
   hide: (name: string) => string;
   feed: string;
+  play: string;
   playBadminton: string;
-  closeBadminton: string;
+  playTennis: string;
+  closeGame: string;
   talks: string;
   language: string;
   settings: string;
@@ -151,6 +155,49 @@ export interface BadmintonStrings {
   twoPlayerServeHint: (clear: string, drop: string, smash: string) => string;
 }
 
+/** Words both games share in the pause card and the window title. */
+export interface GameStrings {
+  label: string;
+  badminton: string;
+  tennis: string;
+}
+
+export interface TennisStrings {
+  windowTitle: string;
+  courtLabel: string;
+  scoring: string;
+  scoringLabel: string;
+  scoringTennis: string;
+  scoringPoints: string;
+  games: string;
+  gamesToWin: string;
+  surface: string;
+  surfaces: Record<TennisSurface, string>;
+  keys: {
+    move: string;
+    jump: string;
+    hit: string;
+    smash: string;
+  };
+  /** A line of advice under the keys in the pause card. */
+  tip: string;
+  hudFirstTo: string;
+  reasonBounce: string;
+  reasonServe: string;
+  deuce: string;
+  advantage: (name: string) => string;
+  gameWon: (name: string) => string;
+  matchWonGames: (name: string, high: number, low: number) => string;
+  /** The small line under "Pip scores": the score as a referee says it. */
+  gameScore: (first: string, second: string) => string;
+  pressToServe: (key: string) => string;
+  clickThenServe: (key: string) => string;
+  firstServeHint: (left: string, right: string, hit: string, smash: string) => string;
+  serveHint: (hit: string, smash: string) => string;
+  playerToServe: (player: string, key: string) => string;
+  twoPlayerServeHint: (hit: string, smash: string) => string;
+}
+
 export interface ControlsStrings {
   heading: string;
   hint: string;
@@ -164,6 +211,8 @@ export interface ControlsStrings {
   listening: string;
   cancelled: string;
   actions: Record<KeyAction, string>;
+  tennis: string;
+  badminton: string;
   bound: (action: string, key: string) => string;
   swapped: (action: string, key: string, other: string, otherKey: string) => string;
   reservedKey: string;
@@ -177,6 +226,8 @@ export interface UiStrings {
   tray: TrayStrings;
   badminton: BadmintonStrings;
   controls: ControlsStrings;
+  game: GameStrings;
+  tennis: TennisStrings;
   talkPaces: Record<TalkPace, string>;
   cpuLevels: Record<CpuLevel, string>;
   littleSisterLooks: Record<LittleSisterLook, string>;
@@ -215,13 +266,16 @@ const EN: UiStrings = {
     soundMuted: 'Muted',
     language: 'Language',
     badminton: 'Badminton',
+    tennis: 'Tennis',
   },
   tray: {
     show: (name) => `Show ${name}`,
     hide: (name) => `Hide ${name}`,
     feed: 'Feed',
-    playBadminton: 'Play badminton',
-    closeBadminton: 'Close badminton',
+    play: 'Play',
+    playBadminton: 'Badminton',
+    playTennis: 'Tennis',
+    closeGame: 'Close game',
     talks: 'Talks',
     language: 'Language',
     settings: 'Settings',
@@ -301,7 +355,10 @@ const EN: UiStrings = {
       smash: 'Smash',
       drop: 'Drop',
       clear: 'Clear',
+      hit: 'Hit',
     },
+    tennis: 'Tennis',
+    badminton: 'Badminton',
     bound: (action, key) => `${action} is now ${key}.`,
     swapped: (action, key, other, otherKey) =>
       `${action} is now ${key}. ${other} took ${otherKey}.`,
@@ -309,6 +366,40 @@ const EN: UiStrings = {
     unknownKey: 'That key cannot be used. Try a letter, number or arrow.',
     resetDone: 'Back to the starting keys.',
     pauseNote: (key) => `${key} pauses. Esc always pauses.`,
+  },
+  game: {
+    label: 'Game',
+    badminton: 'Badminton',
+    tennis: 'Tennis',
+  },
+  tennis: {
+    windowTitle: 'Corner Pup tennis',
+    courtLabel: 'Tennis court. Your keys are listed when paused. Press Esc to pause.',
+    scoring: 'Scoring',
+    scoringLabel: 'How points are counted',
+    scoringTennis: 'Tennis',
+    scoringPoints: 'Simple points',
+    games: 'Games',
+    gamesToWin: 'Games to win',
+    surface: 'Surface',
+    surfaces: { grass: 'Grass', clay: 'Clay', hard: 'Hard' },
+    keys: { move: 'Move', jump: 'Jump', hit: 'Hit', smash: 'Smash' },
+    tip: 'Hold the back key as you hit for a lob. Hit in the air for a volley. A serve has to bounce.',
+    hudFirstTo: 'First to',
+    reasonBounce: 'Bounced twice',
+    reasonServe: 'Serve fault',
+    deuce: 'Deuce',
+    advantage: (name) => `Advantage ${name}`,
+    gameWon: (name) => `${name} wins the game`,
+    matchWonGames: (name, high, low) => `${name} wins the match, ${high} games to ${low}`,
+    gameScore: (first, second) => `${first} - ${second}`,
+    pressToServe: (key) => `Press ${key} to serve`,
+    clickThenServe: (key) => `Click the court, then press ${key} to serve`,
+    firstServeHint: (left, right, hit, smash) =>
+      `${hit} serves a topspin ball, ${smash} serves a power serve. ${left} and ${right} move.`,
+    serveHint: (hit, smash) => `Your serve: ${hit} topspin, ${smash} power`,
+    playerToServe: (player, key) => `${player}: press ${key} to serve`,
+    twoPlayerServeHint: (hit, smash) => `Serve: ${hit} topspin, ${smash} power`,
   },
   talkPaces: {
     quiet: 'Quiet',
@@ -365,13 +456,16 @@ const ZH: UiStrings = {
     soundMuted: '静音',
     language: '语言',
     badminton: '羽毛球',
+    tennis: '网球',
   },
   tray: {
     show: (name) => joinWords('显示', name),
     hide: (name) => joinWords('隐藏', name),
     feed: '喂食',
-    playBadminton: '打羽毛球',
-    closeBadminton: '关闭羽毛球',
+    play: '玩游戏',
+    playBadminton: '羽毛球',
+    playTennis: '网球',
+    closeGame: '关闭游戏',
     talks: '说话',
     language: '语言',
     settings: '设置',
@@ -452,7 +546,10 @@ const ZH: UiStrings = {
       smash: '扣杀',
       drop: '吊球',
       clear: '高远球',
+      hit: '击球',
     },
+    tennis: '网球',
+    badminton: '羽毛球',
     bound: (action, key) => `${action}现在是 ${key}。`,
     swapped: (action, key, other, otherKey) =>
       `${action}现在是 ${key}，${other}换成了 ${otherKey}。`,
@@ -460,6 +557,40 @@ const ZH: UiStrings = {
     unknownKey: '这个键不能使用，请换一个字母、数字或方向键。',
     resetDone: '已恢复默认按键。',
     pauseNote: (key) => `${key} 暂停，Esc 始终可以暂停。`,
+  },
+  game: {
+    label: '游戏',
+    badminton: '羽毛球',
+    tennis: '网球',
+  },
+  tennis: {
+    windowTitle: 'Corner Pup 网球',
+    courtLabel: '网球场。暂停时可以看到按键。按 Esc 暂停。',
+    scoring: '计分',
+    scoringLabel: '计分方式',
+    scoringTennis: '网球计分',
+    scoringPoints: '简单计分',
+    games: '局数',
+    gamesToWin: '获胜局数',
+    surface: '场地',
+    surfaces: { grass: '草地', clay: '红土', hard: '硬地' },
+    keys: { move: '移动', jump: '跳跃', hit: '击球', smash: '扣杀' },
+    tip: '击球时按住后退键可以打高吊球，在空中击球是截击。发球必须先落地。',
+    hudFirstTo: '先赢',
+    reasonBounce: '两次落地',
+    reasonServe: '发球失误',
+    deuce: '平分',
+    advantage: (name) => joinWords(name, '占优'),
+    gameWon: (name) => joinWords(name, '赢下这一局'),
+    matchWonGames: (name, high, low) => joinWords(name, `以 ${high} 比 ${low} 赢下比赛`),
+    gameScore: (first, second) => `${first} - ${second}`,
+    pressToServe: (key) => `按 ${key} 发球`,
+    clickThenServe: (key) => `先点击球场，再按 ${key} 发球`,
+    firstServeHint: (left, right, hit, smash) =>
+      `${hit} 发上旋球，${smash} 发大力球，${left} 和 ${right} 移动。`,
+    serveHint: (hit, smash) => `你发球：${hit} 上旋球，${smash} 大力球`,
+    playerToServe: (player, key) => `${player}：按 ${key} 发球`,
+    twoPlayerServeHint: (hit, smash) => `发球：${hit} 上旋球，${smash} 大力球`,
   },
   talkPaces: {
     quiet: '安静',

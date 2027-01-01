@@ -1,10 +1,12 @@
 import type {
   Corner,
   CornerPupSettings,
+  GameId,
   GamePrefs,
   KeybindingsState,
   PersistedState,
   TalkCategory,
+  TennisPrefs,
 } from '@corner-pup/core';
 
 export const IPC_CHANNELS = {
@@ -12,6 +14,8 @@ export const IPC_CHANNELS = {
   STATE_CHANGED: 'corner-pup:state-changed',
   SETTINGS_UPDATE: 'corner-pup:settings-update',
   GAME_PREFS_UPDATE: 'corner-pup:game-prefs-update',
+  TENNIS_PREFS_UPDATE: 'corner-pup:tennis-prefs-update',
+  ACTIVE_GAME_SET: 'corner-pup:active-game-set',
   GAME_RECORD_RESULT: 'corner-pup:game-record-result',
   KEYBINDINGS_UPDATE: 'corner-pup:keybindings-update',
   SETTINGS_SECTION: 'corner-pup:settings-section',
@@ -26,9 +30,9 @@ export const IPC_CHANNELS = {
   PET_TRAY_ICON: 'corner-pup:pet-tray-icon',
   PET_OPEN_SETTINGS: 'corner-pup:pet-open-settings',
   PET_REQUEST_LINE: 'corner-pup:pet-request-line',
-  BADMINTON_OPEN: 'corner-pup:badminton-open',
-  BADMINTON_CLOSE: 'corner-pup:badminton-close',
-  BADMINTON_BLUR: 'corner-pup:badminton-blur',
+  GAME_OPEN: 'corner-pup:game-open',
+  GAME_CLOSE: 'corner-pup:game-close',
+  GAME_BLUR: 'corner-pup:game-blur',
 } as const;
 
 export type PetMotionMode = 'idle' | 'drag' | 'fall' | 'walk';
@@ -49,6 +53,7 @@ export type PetCommandEvent =
 export type SettingsSection = 'controls';
 
 export interface GameResultPayload {
+  game: GameId;
   bestRally: number;
   wonMatch?: boolean;
 }
@@ -58,6 +63,9 @@ export interface CornerPupBridge {
   onStateChanged: (listener: (state: PersistedState) => void) => () => void;
   updateSettings: (patch: Partial<CornerPupSettings>) => Promise<PersistedState>;
   updateGamePrefs: (patch: Partial<GamePrefs>) => Promise<PersistedState>;
+  updateTennisPrefs: (patch: Partial<TennisPrefs>) => Promise<PersistedState>;
+  /** Picks the game the overlay shows and Pip's Play button opens. */
+  setActiveGame: (game: GameId) => Promise<PersistedState>;
   recordGameResult: (payload: GameResultPayload) => Promise<PersistedState>;
   updateKeybindings: (next: KeybindingsState) => Promise<PersistedState>;
   onSettingsSection: (listener: (section: SettingsSection) => void) => () => void;
@@ -71,8 +79,9 @@ export interface CornerPupBridge {
   onPetCommand: (listener: (event: PetCommandEvent) => void) => () => void;
   updateTrayIcon: (dataUrl: string) => void;
   openSettings: (section?: SettingsSection) => void;
-  openBadminton: () => void;
-  closeBadminton: () => void;
-  onBadmintonBlur: (listener: () => void) => () => void;
+  /** Opens the overlay on a game, or on the last one played when none is named. */
+  openGame: (game?: GameId) => void;
+  closeGame: () => void;
+  onGameBlur: (listener: () => void) => () => void;
   requestLine: (category: TalkCategory) => Promise<string>;
 }

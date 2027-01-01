@@ -3,12 +3,14 @@ import type {
   BigSisterLook,
   CornerPupSettings,
   GamePrefs,
+  GameId,
   GameStats,
   Language,
   LittleSisterDesignMeta,
   LittleSisterLook,
   PersistedState,
   PetNeeds,
+  TennisPrefs,
 } from './types.js';
 
 export const LITTLE_SISTER_DESIGNS: Record<LittleSisterLook, LittleSisterDesignMeta> = {
@@ -114,6 +116,24 @@ export const DEFAULT_STATS: GameStats = {
   wins: 0,
 };
 
+/** The game Pip's Play button opens on a first launch. */
+export const DEFAULT_ACTIVE_GAME: GameId = 'tennis';
+
+export const DEFAULT_TENNIS_PREFS: TennisPrefs = {
+  mode: '2p',
+  cpuLevel: 'normal',
+  scoring: 'tennis',
+  raceToGames: 3,
+  raceToPoints: 7,
+  surface: 'grass',
+  youPlay: 'little_sister',
+};
+
+export const DEFAULT_TENNIS_STATS: GameStats = {
+  bestRally: 0,
+  wins: 0,
+};
+
 export function createDefaultNeeds(nowMs: number): PetNeeds {
   return {
     full: 76,
@@ -137,5 +157,8 @@ export function createDefaultState(
     stats: { ...DEFAULT_STATS },
     gamePrefs: { ...DEFAULT_GAME_PREFS },
     keybindings: createDefaultKeybindings(),
+    activeGame: DEFAULT_ACTIVE_GAME,
+    tennisPrefs: { ...DEFAULT_TENNIS_PREFS },
+    tennisStats: { ...DEFAULT_TENNIS_STATS },
   };
 }
