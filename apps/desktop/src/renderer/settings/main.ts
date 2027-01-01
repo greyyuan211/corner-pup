@@ -7,11 +7,14 @@ import {
   resolveLittleSisterColors,
   type BigSisterLook,
   type Corner,
+  type CpuLevel,
   type LittleSisterLook,
   type PersistedState,
+  type PlayAsSister,
+  type RaceToPoints,
   type TalkPace,
 } from '@corner-pup/core';
-import { drawBigSisterTile, drawDesignTile } from '@corner-pup/art';
+import { drawBigSisterTile, drawDesignTile, fitText } from '@corner-pup/art';
 
 let state: PersistedState = createDefaultState(Date.now());
 
@@ -39,6 +42,17 @@ const talkButtons = Array.from(
 const mutedButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-muted]'),
 );
+const cpuButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-cpu]'),
+);
+const raceButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-race]'),
+);
+const playAsButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-play-as]'),
+);
+const settingsPlayLittle = document.getElementById('settings-play-little') as HTMLButtonElement;
+const settingsPlayBig = document.getElementById('settings-play-big') as HTMLButtonElement;
 
 const petNameOwn = document.getElementById('pet-name-own') as HTMLInputElement;
 const sisNameOwn = document.getElementById('sis-name-own') as HTMLInputElement;
@@ -130,10 +144,40 @@ function syncUI(): void {
   for (const btn of mutedButtons) {
     btn.setAttribute('aria-pressed', String(s.muted) === btn.dataset['muted'] ? 'true' : 'false');
   }
+
+  for (const btn of cpuButtons) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset['cpu'] === state.gamePrefs.cpuLevel ? 'true' : 'false',
+    );
+  }
+
+  for (const btn of raceButtons) {
+    btn.setAttribute(
+      'aria-pressed',
+      Number(btn.dataset['race']) === state.gamePrefs.raceToPoints ? 'true' : 'false',
+    );
+  }
+
+  settingsPlayLittle.textContent = fitText(s.littleSisterName || 'Pip', 12);
+  settingsPlayBig.textContent = fitText(s.bigSisterName || 'Pepper', 12);
+  for (const btn of playAsButtons) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset['playAs'] === state.gamePrefs.youPlay ? 'true' : 'false',
+    );
+  }
 }
 
 async function applyPatch(patch: Parameters<typeof window.cornerPup.updateSettings>[0]): Promise<void> {
   state = await window.cornerPup.updateSettings(patch);
+  syncUI();
+}
+
+async function applyGamePrefs(
+  patch: Parameters<typeof window.cornerPup.updateGamePrefs>[0],
+): Promise<void> {
+  state = await window.cornerPup.updateGamePrefs(patch);
   syncUI();
 }
 
@@ -238,6 +282,27 @@ for (const btn of mutedButtons) {
   btn.addEventListener('click', () => {
     const muted = btn.dataset['muted'] === 'true';
     void applyPatch({ muted });
+  });
+}
+
+for (const btn of cpuButtons) {
+  btn.addEventListener('click', () => {
+    const cpuLevel = btn.dataset['cpu'] as CpuLevel;
+    void applyGamePrefs({ cpuLevel });
+  });
+}
+
+for (const btn of raceButtons) {
+  btn.addEventListener('click', () => {
+    const raceToPoints = Number(btn.dataset['race']) as RaceToPoints;
+    void applyGamePrefs({ raceToPoints });
+  });
+}
+
+for (const btn of playAsButtons) {
+  btn.addEventListener('click', () => {
+    const youPlay = btn.dataset['playAs'] as PlayAsSister;
+    void applyGamePrefs({ youPlay });
   });
 }
 

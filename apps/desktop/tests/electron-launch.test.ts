@@ -26,6 +26,19 @@ interface SmokeResult {
     littleSisterLook: string;
     corner: string;
   };
+  gamePrefs: {
+    cpuLevel: string;
+    raceToPoints: number;
+    youPlay: string;
+  };
+  badminton: {
+    bounds: { x: number; y: number; width: number; height: number };
+    alwaysOnTop: boolean;
+    focusable: boolean;
+    visible: boolean;
+    petHiddenWhilePlaying: boolean;
+    petRestoredAfterClose: boolean;
+  } | null;
 }
 
 describe('Electron corner window launch check (BIB-6 spec)', () => {
@@ -75,6 +88,25 @@ describe('Electron corner window launch check (BIB-6 spec)', () => {
       expect(result.settings.littleSisterName).toBe('Pip');
       expect(result.settings.littleSisterLook).toBe('rosebud');
       expect(result.settings.corner).toBe('right');
+      expect(result.gamePrefs.cpuLevel).toBe('normal');
+      expect(result.gamePrefs.raceToPoints).toBe(7);
+      expect(result.gamePrefs.youPlay).toBe('little_sister');
+
+      expect(result.badminton).not.toBeNull();
+      const expectedOverlayHeight = Math.round(result.workArea.height * 0.45);
+      expect(Math.abs(result.badminton!.bounds.width - result.workArea.width)).toBeLessThanOrEqual(8);
+      expect(Math.abs(result.badminton!.bounds.height - expectedOverlayHeight)).toBeLessThanOrEqual(8);
+      expect(
+        Math.abs(
+          result.badminton!.bounds.y -
+            (result.workArea.y + result.workArea.height - expectedOverlayHeight),
+        ),
+      ).toBeLessThanOrEqual(8);
+      expect(result.badminton!.alwaysOnTop).toBe(true);
+      expect(result.badminton!.focusable).toBe(true);
+      expect(result.badminton!.visible).toBe(true);
+      expect(result.badminton!.petHiddenWhilePlaying).toBe(true);
+      expect(result.badminton!.petRestoredAfterClose).toBe(true);
     } finally {
       rmSync(userDataDir, { recursive: true, force: true });
     }
