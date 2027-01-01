@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampWindowToWorkArea,
+  getBadmintonOverlayBounds,
   getCornerWindowBounds,
   nearestCornerForWindow,
   PET_WINDOW_HEIGHT,
@@ -39,5 +40,24 @@ describe('corner window bounds and drag clamping (BIB-6 spec)', () => {
   it('picks the nearest bottom corner based on pup horizontal position', () => {
     expect(nearestCornerForWindow(100, 64, WORK_AREA)).toBe('left');
     expect(nearestCornerForWindow(1200, 196, WORK_AREA)).toBe('right');
+  });
+
+  it('places the badminton overlay across the bottom 45% of the pet display work area', () => {
+    const primary = getBadmintonOverlayBounds(WORK_AREA);
+    expect(primary).toEqual({
+      x: 0,
+      y: 1032 - Math.round(1032 * 0.45),
+      width: 1920,
+      height: Math.round(1032 * 0.45),
+    });
+
+    const secondaryWorkArea = { x: 1920, y: 40, width: 1440, height: 860 };
+    const secondary = getBadmintonOverlayBounds(secondaryWorkArea);
+    expect(secondary).toEqual({
+      x: 1920,
+      y: 40 + 860 - Math.round(860 * 0.45),
+      width: 1440,
+      height: Math.round(860 * 0.45),
+    });
   });
 });

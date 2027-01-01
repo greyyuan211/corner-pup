@@ -1,8 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { CornerPupSettings, PersistedState, TalkCategory } from '@corner-pup/core';
+import type {
+  CornerPupSettings,
+  GamePrefs,
+  PersistedState,
+  TalkCategory,
+} from '@corner-pup/core';
 import {
   IPC_CHANNELS,
   type CornerPupBridge,
+  type GameResultPayload,
   type PetCommandEvent,
   type PetMotionEvent,
 } from '../shared/ipc.js';
@@ -20,6 +26,10 @@ const api: CornerPupBridge = {
   },
   updateSettings: (patch: Partial<CornerPupSettings>) =>
     ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_UPDATE, patch) as Promise<PersistedState>,
+  updateGamePrefs: (patch: Partial<GamePrefs>) =>
+    ipcRenderer.invoke(IPC_CHANNELS.GAME_PREFS_UPDATE, patch) as Promise<PersistedState>,
+  recordGameResult: (payload: GameResultPayload) =>
+    ipcRenderer.invoke(IPC_CHANNELS.GAME_RECORD_RESULT, payload) as Promise<PersistedState>,
   pet: (amount: number) =>
     ipcRenderer.invoke(IPC_CHANNELS.NEEDS_PET, amount) as Promise<PersistedState>,
   feedComplete: () =>
@@ -59,6 +69,21 @@ const api: CornerPupBridge = {
   },
   openSettings: () => {
     ipcRenderer.send(IPC_CHANNELS.PET_OPEN_SETTINGS);
+  },
+  openBadminton: () => {
+    ipcRenderer.send(IPC_CHANNELS.BADMINTON_OPEN);
+  },
+  closeBadminton: () => {
+    ipcRenderer.send(IPC_CHANNELS.BADMINTON_CLOSE);
+  },
+  onBadmintonBlur: (listener) => {
+    const handler = () => {
+      listener();
+    };
+    ipcRenderer.on(IPC_CHANNELS.BADMINTON_BLUR, handler);
+    return () => {
+      ipcRenderer.off(IPC_CHANNELS.BADMINTON_BLUR, handler);
+    };
   },
   requestLine: (category: TalkCategory) =>
     ipcRenderer.invoke(IPC_CHANNELS.PET_REQUEST_LINE, category) as Promise<string>,
