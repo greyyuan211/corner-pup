@@ -1,0 +1,132 @@
+import type {
+  BigSisterLook,
+  CornerPupSettings,
+  GamePrefs,
+  GameStats,
+  LittleSisterDesignMeta,
+  LittleSisterLook,
+  PersistedState,
+  PetNeeds,
+} from './types.js';
+
+export const LITTLE_SISTER_DESIGNS: Record<LittleSisterLook, LittleSisterDesignMeta> = {
+  rosebud: {
+    id: 'rosebud',
+    label: 'Rosebud',
+    description: 'Blush pink, gold tiara, lilac bow tie and a heart on her hip',
+    recommended: true,
+    fur: '#F8D7DE',
+    ears: '#E99AAF',
+    bowTie: '#B79CE6',
+    earStyle: 'drop',
+    markKind: 'heart',
+    crownKind: 'tiara',
+    metal: '#E9C25C',
+    gem: '#F27C9E',
+    spark: '#EDB54A',
+  },
+  lilac: {
+    id: 'lilac',
+    label: 'Lilac',
+    description: 'Lavender, folded ears, silver crown, mint bow tie and a star on her brow',
+    fur: '#DCD3F1',
+    ears: '#A898D8',
+    bowTie: '#8FD6BE',
+    earStyle: 'fold',
+    markKind: 'star',
+    crownKind: 'crown3',
+    metal: '#CDD3DE',
+    gem: '#8FD6BE',
+    spark: '#9E8FD9',
+  },
+  seafoam: {
+    id: 'seafoam',
+    label: 'Seafoam',
+    description: 'Soft mint, round ears, pearl tiara, coral bow tie and freckles',
+    fur: '#CDECE0',
+    ears: '#93D0BB',
+    bowTie: '#F59A8C',
+    earStyle: 'round',
+    markKind: 'freckles',
+    crownKind: 'pearls',
+    metal: '#FBF6EE',
+    gem: '#F59A8C',
+    spark: '#F08F80',
+  },
+  truffle: {
+    id: 'truffle',
+    label: 'Truffle',
+    description: 'Mocha, curly ears, rose-gold crown, butter bow tie and cream socks',
+    fur: '#BE9583',
+    ears: '#8E6858',
+    bowTie: '#F5D27A',
+    earStyle: 'puff',
+    markKind: 'blaze',
+    crownKind: 'crown5',
+    metal: '#EDB39C',
+    gem: '#F28AA0',
+    spark: '#E9A23B',
+  },
+};
+
+export const LITTLE_SISTER_LOOK_IDS: readonly LittleSisterLook[] = [
+  'rosebud',
+  'lilac',
+  'seafoam',
+  'truffle',
+];
+
+export const BIG_SISTER_LOOK_IDS: readonly BigSisterLook[] = [
+  'charcoal',
+  'silver',
+  'hazel',
+];
+
+export const LITTLE_SISTER_PRESET_NAMES = ['Pip', 'Bean', 'Mochi'] as const;
+export const BIG_SISTER_PRESET_NAMES = ['Pepper', 'Juniper', 'Maple'] as const;
+
+export const MAX_NAME_LENGTH = 16;
+
+export const DEFAULT_SETTINGS: CornerPupSettings = {
+  littleSisterName: 'Pip',
+  littleSisterLook: 'rosebud',
+  littleSisterColors: {},
+  bigSisterName: 'Pepper',
+  bigSisterLook: 'charcoal',
+  corner: 'right',
+  talkPace: 'sometimes',
+  muted: false,
+  startWithWindows: true,
+};
+
+export const DEFAULT_GAME_PREFS: GamePrefs = {
+  cpuLevel: 'normal',
+  raceToPoints: 7,
+  youPlay: 'little_sister',
+};
+
+export const DEFAULT_STATS: GameStats = {
+  bestRally: 0,
+  wins: 0,
+};
+
+export function createDefaultNeeds(nowMs: number): PetNeeds {
+  return {
+    full: 76,
+    happy: 80,
+    lastUpdatedAt: nowMs,
+  };
+}
+
+export function createDefaultState(nowMs: number): PersistedState {
+  return {
+    version: 1,
+    settings: {
+      ...DEFAULT_SETTINGS,
+      littleSisterColors: {},
+    },
+    needs: createDefaultNeeds(nowMs),
+    stats: { ...DEFAULT_STATS },
+    gamePrefs: { ...DEFAULT_GAME_PREFS },
+  };
+}

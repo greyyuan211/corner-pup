@@ -1,0 +1,266 @@
+:root {
+  --cream: #fff8ec;
+  --paper: #fffdf8;
+  --cocoa: #4a3b32;
+  --cocoa2: #7a6a5e;
+  --mint: #5fc4a3;
+  --line: #eadfcc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--cream);
+  color: var(--cocoa);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.shell {
+  padding: 18px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cocoa);
+}
+
+.designs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dtile {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 8px 10px;
+  cursor: pointer;
+  color: var(--cocoa);
+}
+
+.dtile:hover {
+  border-color: #d9cbb4;
+}
+
+.dtile[aria-checked="true"] {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 2px var(--mint) inset;
+}
+
+.dtile:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.dtile canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dname {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.rec {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  color: #2f7f66;
+  background: #e3f4ec;
+  border-radius: 999px;
+  padding: 0 6px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cocoa2);
+}
+
+.flabel {
+  min-width: 44px;
+}
+
+.flabel-auto {
+  margin-right: 2px;
+}
+
+.seg {
+  display: inline-flex;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+}
+
+.seg button {
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--cocoa2);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--mint);
+  color: #ffffff;
+}
+
+.name-input {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cocoa);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  width: 120px;
+}
+
+.name-input:focus {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+}
+
+.name-input::placeholder {
+  color: #a89a8c;
+  font-weight: 500;
+}
+
+.cpick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cocoa2);
+  cursor: pointer;
+}
+
+.color-input {
+  width: 30px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.color-input::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.color-input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 6px;
+}
+
+.mini {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cocoa2);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.mini:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.big-grid {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.big-canvas {
+  display: block;
+  width: 112px;
+  height: 103px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.sw {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin: 0 5px -1px 0;
+  box-shadow: 0 0 0 1px rgba(74, 59, 50, 0.18);
+}
+
+.sw-charcoal {
+  background: linear-gradient(135deg, #686a70 58%, #f28a7b 58%);
+}
+
+.sw-silver {
+  background: linear-gradient(135deg, #c4c2bf 58%, #b79be0 58%);
+}
+
+.sw-hazel {
+  background: linear-gradient(135deg, #c99e74 58%, #e2738f 58%);
+}
+
+.desktop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
