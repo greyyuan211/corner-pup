@@ -3,12 +3,24 @@ import type { Corner } from '@corner-pup/core';
 export const PET_WINDOW_WIDTH = 260;
 export const PET_WINDOW_HEIGHT = 300;
 export const PET_FLOOR_Y = 286;
+export const BADMINTON_HEIGHT_RATIO = 0.45;
 
 export interface Rect {
   x: number;
   y: number;
   width: number;
   height: number;
+}
+
+export function getBadmintonOverlayBounds(workArea: Rect): Rect {
+  const height = Math.max(1, Math.round(workArea.height * BADMINTON_HEIGHT_RATIO));
+  const y = Math.round(workArea.y + workArea.height - height);
+  return {
+    x: Math.round(workArea.x),
+    y,
+    width: Math.max(1, Math.round(workArea.width)),
+    height,
+  };
 }
 
 export function getPupLocalX(corner: Corner): number {

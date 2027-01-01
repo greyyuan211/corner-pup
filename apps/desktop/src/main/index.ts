@@ -7,23 +7,33 @@ import {
   drainNeeds,
   isBigSisterLook,
   isCorner,
+  isCpuLevel,
   isLittleSisterLook,
+  isPlayAsSister,
+  isRaceToPoints,
   isTalkPace,
   sanitizeLittleSisterColors,
   sanitizeName,
   TalkScheduler,
   type Corner,
   type CornerPupSettings,
+  type GamePrefs,
   type PersistedState,
   type TalkCategory,
   type TalkPace,
 } from '@corner-pup/core';
-import { IPC_CHANNELS, type PetCommandEvent, type PetMotionEvent } from '../shared/ipc.js';
+import {
+  IPC_CHANNELS,
+  type GameResultPayload,
+  type PetCommandEvent,
+  type PetMotionEvent,
+} from '../shared/ipc.js';
 import { MannersMonitor } from './manners.js';
 import { getStateFilePath, loadPersistedState, savePersistedState } from './store.js';
 import { createFallbackTrayIcon, trayIconFromDataUrl } from './tray-icon.js';
 import {
   clampWindowToWorkArea,
+  getBadmintonOverlayBounds,
   getCornerWindowBounds,
   getFloorWindowY,
   getPupLocalX,
@@ -37,8 +47,10 @@ const CAPTURE_DIR = process.env['CORNER_PUP_CAPTURE_DIR'] || '';
 
 let petWindow: BrowserWindow | null = null;
 let settingsWindow: BrowserWindow | null = null;
+let gameWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
+let petHiddenForGame = false;
 
 let state: PersistedState;
 const talkScheduler = new TalkScheduler({
@@ -59,12 +71,19 @@ function getPrimaryWorkArea() {
   return screen.getPrimaryDisplay().workArea;
 }
 
+function getPetDisplayWorkArea() {
+  if (petWindow && !petWindow.isDestroyed()) {
+    return screen.getDisplayMatching(petWindow.getBounds()).workArea;
+  }
+  return getPrimaryWorkArea();
+}
+
 function persistNow(): void {
   savePersistedState(app.getPath('userData'), state);
 }
 
 function broadcastState(): void {
-  for (const win of [petWindow, settingsWindow]) {
+  for (const win of [petWindow, settingsWindow, gameWindow]) {
     if (win && !win.isDestroyed()) {
       win.webContents.send(IPC_CHANNELS.STATE_CHANGED, state);
     }
@@ -281,6 +300,141 @@ function togglePetVisibility(): void {
   rebuildTrayMenu();
 }
 
+function updateGamePrefs(patch: Partial<GamePrefs>): PersistedState {
+  const prev = state.gamePrefs;
+  const next: GamePrefs = {
+    cpuLevel: isCpuLevel(patch.cpuLevel) ? patch.cpuLevel : prev.cpuLevel,
+    raceToPoints: isRaceToPoints(patch.raceToPoints) ? patch.raceToPoints : prev.raceToPoints,
+    youPlay: isPlayAsSister(patch.youPlay) ? patch.youPlay : prev.youPlay,
+  };
+  state = {
+    ...state,
+    gamePrefs: next,
+  };
+  persistNow();
+  broadcastState();
+  return state;
+}
+
+function recordGameResult(payload: GameResultPayload): PersistedState {
+  const nextBest =
+    typeof payload.bestRally === 'number' &&
+    Number.isFinite(payload.bestRally) &&
+    payload.bestRally >= 0
+      ? Math.max(state.stats.bestRally, Math.floor(payload.bestRally))
+      : state.stats.bestRally;
+  const nextWins = state.stats.wins + (payload.wonMatch === true ? 1 : 0);
+  if (nextBest !== state.stats.bestRally || nextWins !== state.stats.wins) {
+    state = {
+      ...state,
+      stats: {
+        bestRally: nextBest,
+        wins: nextWins,
+      },
+    };
+    persistNow();
+    broadcastState();
+  }
+  return state;
+}
+
+function restorePetAfterGame(): void {
+  const shouldShow = petHiddenForGame;
+  petHiddenForGame = false;
+  if (!petWindow || petWindow.isDestroyed() || isQuitting) return;
+  const workArea = getPetDisplayWorkArea();
+  const bounds = getCornerWindowBounds(workArea, state.settings.corner);
+  petWindow.setBounds(bounds, false);
+  if (shouldShow || !petWindow.isVisible()) {
+    petWindow.showInactive();
+    petWindow.setAlwaysOnTop(true, 'pop-up-menu');
+  }
+  sendPetMotion({ mode: 'idle', corner: state.settings.corner });
+  rebuildTrayMenu();
+}
+
+function openBadmintonWindow(): void {
+  if (gameWindow && !gameWindow.isDestroyed()) {
+    if (gameWindow.isMinimized()) gameWindow.restore();
+    gameWindow.show();
+    gameWindow.focus();
+    return;
+  }
+
+  const workArea = getPetDisplayWorkArea();
+  const bounds = getBadmintonOverlayBounds(workArea);
+
+  if (petWindow && !petWindow.isDestroyed() && petWindow.isVisible()) {
+    petHiddenForGame = true;
+    petWindow.hide();
+  }
+
+  const win = new BrowserWindow({
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    focusable: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    thickFrame: false,
+    hasShadow: false,
+    backgroundColor: '#00000000',
+    show: false,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  win.setAlwaysOnTop(true, 'pop-up-menu');
+  win.setBounds(bounds, false);
+
+  win.once('ready-to-show', () => {
+    if (IS_SMOKE_TEST) {
+      win.showInactive();
+    } else {
+      win.show();
+      win.focus();
+    }
+    rebuildTrayMenu();
+  });
+
+  win.on('blur', () => {
+    if (!win.isDestroyed()) {
+      win.webContents.send(IPC_CHANNELS.BADMINTON_BLUR);
+    }
+  });
+
+  win.on('closed', () => {
+    gameWindow = null;
+    restorePetAfterGame();
+  });
+
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    void win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/game/index.html`);
+  } else {
+    void win.loadFile(join(__dirname, '../renderer/game/index.html'));
+  }
+
+  gameWindow = win;
+  rebuildTrayMenu();
+}
+
+function closeBadmintonWindow(): void {
+  if (gameWindow && !gameWindow.isDestroyed()) {
+    gameWindow.close();
+  }
+}
+
 function openSettingsWindow(): void {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     if (settingsWindow.isMinimized()) settingsWindow.restore();
@@ -291,7 +445,7 @@ function openSettingsWindow(): void {
 
   settingsWindow = new BrowserWindow({
     width: 720,
-    height: 555,
+    height: 620,
     useContentSize: true,
     resizable: false,
     maximizable: false,
@@ -344,8 +498,14 @@ function rebuildTrayMenu(): void {
       },
     },
     {
-      label: 'Play badminton',
-      enabled: false,
+      label: gameWindow && !gameWindow.isDestroyed() ? 'Close badminton' : 'Play badminton',
+      click: () => {
+        if (gameWindow && !gameWindow.isDestroyed()) {
+          closeBadmintonWindow();
+        } else {
+          openBadmintonWindow();
+        }
+      },
     },
     {
       label: 'Talks',
@@ -486,6 +646,14 @@ function registerIpc(): void {
     },
   );
 
+  ipcMain.handle(IPC_CHANNELS.GAME_PREFS_UPDATE, (_event, patch: Partial<GamePrefs>) => {
+    return updateGamePrefs(patch);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.GAME_RECORD_RESULT, (_event, payload: GameResultPayload) => {
+    return recordGameResult(payload);
+  });
+
   ipcMain.handle(IPC_CHANNELS.NEEDS_PET, (_event, amount: number) => {
     state = {
       ...state,
@@ -559,6 +727,14 @@ function registerIpc(): void {
     openSettingsWindow();
   });
 
+  ipcMain.on(IPC_CHANNELS.BADMINTON_OPEN, () => {
+    openBadmintonWindow();
+  });
+
+  ipcMain.on(IPC_CHANNELS.BADMINTON_CLOSE, () => {
+    closeBadmintonWindow();
+  });
+
   ipcMain.handle(IPC_CHANNELS.PET_REQUEST_LINE, (_event, category: TalkCategory) => {
     return talkScheduler.pickLine(category);
   });
@@ -630,6 +806,50 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
     }
   }
 
+  // Verify opening and closing the badminton overlay window.
+  openBadmintonWindow();
+  let badmintonSummary: Record<string, unknown> | null = null;
+  if (gameWindow) {
+    await new Promise<void>((resolve) => {
+      if (!gameWindow || !gameWindow.webContents.isLoading()) {
+        resolve();
+        return;
+      }
+      gameWindow.webContents.once('did-finish-load', () => resolve());
+    });
+    await new Promise((r) => setTimeout(r, 450));
+
+    badmintonSummary = {
+      bounds: gameWindow.getBounds(),
+      alwaysOnTop: gameWindow.isAlwaysOnTop(),
+      focusable: gameWindow.isFocusable(),
+      visible: gameWindow.isVisible(),
+      petHiddenWhilePlaying: !win.isVisible(),
+    };
+
+    if (CAPTURE_DIR) {
+      const gameImage = await gameWindow.webContents.capturePage();
+      writeFileSync(join(CAPTURE_DIR, 'badminton-window.png'), gameImage.toPNG());
+
+      gameWindow.webContents.send(IPC_CHANNELS.BADMINTON_BLUR);
+      await new Promise((r) => setTimeout(r, 200));
+      const pausedImage = await gameWindow.webContents.capturePage();
+      writeFileSync(join(CAPTURE_DIR, 'badminton-paused.png'), pausedImage.toPNG());
+    }
+
+    const closedPromise = new Promise<void>((resolve) => {
+      if (!gameWindow || gameWindow.isDestroyed()) {
+        resolve();
+        return;
+      }
+      gameWindow.once('closed', () => resolve());
+    });
+    closeBadmintonWindow();
+    await closedPromise;
+    await new Promise((r) => setTimeout(r, 150));
+    badmintonSummary['petRestoredAfterClose'] = win.isVisible();
+  }
+
   const summary = {
     ready: true,
     bounds,
@@ -641,6 +861,8 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
     trayCreated: tray !== null,
     stateFileExists: existsSync(getStateFilePath(app.getPath('userData'))),
     settings: state.settings,
+    gamePrefs: state.gamePrefs,
+    badminton: badmintonSummary,
   };
   writeFileSync(
     join(app.getPath('userData'), 'smoke-result.json'),
@@ -678,9 +900,12 @@ if (!gotLock) {
     screen.on('display-metrics-changed', () => {
       if (petWindow && !petWindow.isDestroyed() && motionMode === 'idle') {
         petWindow.setBounds(
-          getCornerWindowBounds(getPrimaryWorkArea(), state.settings.corner),
+          getCornerWindowBounds(getPetDisplayWorkArea(), state.settings.corner),
           false,
         );
+      }
+      if (gameWindow && !gameWindow.isDestroyed()) {
+        gameWindow.setBounds(getBadmintonOverlayBounds(getPetDisplayWorkArea()), false);
       }
     });
 

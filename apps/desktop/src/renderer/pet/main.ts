@@ -218,7 +218,7 @@ function getButtons(): PetButtonSpec[] {
   return [
     { id: 'pet', x: pet.x + d * 68, y: pet.y - 104 },
     { id: 'feed', x: pet.x + d * 82, y: pet.y - 62 },
-    { id: 'play', x: pet.x + d * 70, y: pet.y - 20, disabled: true },
+    { id: 'play', x: pet.x + d * 70, y: pet.y - 20 },
   ];
 }
 
@@ -294,7 +294,8 @@ canvas.addEventListener('pointerdown', (e) => {
       startFeeding();
     } else {
       touchPet();
-      showBubbleText('Badminton is coming soon.', true);
+      pet.bubble = null;
+      window.cornerPup.openBadminton();
     }
     return;
   }
@@ -325,7 +326,7 @@ canvas.addEventListener('pointermove', (e) => {
 
   const btn = buttonAt(p);
   canvas.style.cursor =
-    btn && btn !== 'play'
+    btn
       ? 'pointer'
       : overPet(p)
         ? dragAttempt?.moved
