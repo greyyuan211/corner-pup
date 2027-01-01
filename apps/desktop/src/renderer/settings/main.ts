@@ -160,7 +160,7 @@ function syncUI(): void {
   }
 
   settingsPlayLittle.textContent = fitText(s.littleSisterName || 'Pip', 12);
-  settingsPlayBig.textContent = fitText(s.bigSisterName || 'Pepper', 12);
+  settingsPlayBig.textContent = fitText(s.bigSisterName || 'Taro', 12);
   for (const btn of playAsButtons) {
     btn.setAttribute(
       'aria-pressed',
@@ -253,7 +253,7 @@ for (const btn of sisNameButtons) {
 
 sisNameOwn.addEventListener('input', () => {
   const trimmed = sisNameOwn.value.trim().slice(0, 16);
-  void applyPatch({ bigSisterName: trimmed || 'Pepper' });
+  void applyPatch({ bigSisterName: trimmed || 'Taro' });
 });
 sisNameOwn.addEventListener('blur', () => syncUI());
 

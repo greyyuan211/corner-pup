@@ -1,6 +1,6 @@
 export type LittleSisterLook = 'rosebud' | 'lilac' | 'seafoam' | 'truffle';
 
-export type BigSisterLook = 'charcoal' | 'silver' | 'hazel';
+export type BigSisterLook = 'taro' | 'silver' | 'hazel';
 
 export type Corner = 'left' | 'right';
 

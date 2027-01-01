@@ -103,6 +103,18 @@ export function resolveLittleSisterColors(
   };
 }
 
+// Earlier builds shipped the big sister as Pepper in a Charcoal look, which
+// are retired. A saved 'charcoal' look falls back to the default Taro look,
+// and Pepper saved beside it moves to Taro too. Only saved state from those
+// builds can hold 'charcoal', so a Pepper chosen later is kept.
+const RETIRED_BIG_SISTER = { name: 'Pepper', look: 'charcoal' } as const;
+
+function hydrateBigSisterName(rawName: unknown, rawLook: unknown): string {
+  const name = sanitizeName(rawName, DEFAULT_SETTINGS.bigSisterName);
+  const retired = rawLook === RETIRED_BIG_SISTER.look && name === RETIRED_BIG_SISTER.name;
+  return retired ? DEFAULT_SETTINGS.bigSisterName : name;
+}
+
 export function hydratePersistedState(raw: unknown, nowMs: number): PersistedState {
   const fallback = createDefaultState(nowMs);
   if (!raw || typeof raw !== 'object') {
@@ -137,7 +149,10 @@ export function hydratePersistedState(raw: unknown, nowMs: number): PersistedSta
       littleSisterLook,
       rawSettings['littleSisterColors'],
     ),
-    bigSisterName: sanitizeName(rawSettings['bigSisterName'], DEFAULT_SETTINGS.bigSisterName),
+    bigSisterName: hydrateBigSisterName(
+      rawSettings['bigSisterName'],
+      rawSettings['bigSisterLook'],
+    ),
     bigSisterLook: isBigSisterLook(rawSettings['bigSisterLook'])
       ? rawSettings['bigSisterLook']
       : DEFAULT_SETTINGS.bigSisterLook,

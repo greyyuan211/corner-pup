@@ -49,20 +49,20 @@ describe('princess and big sister palettes (BIB-4/BIB-6 spec)', () => {
   it('uses each pup scarf or bow tie for score pills and falls back to ear color when they match', () => {
     const rosebud = getLittleSisterPalette('rosebud');
     const seafoam = getLittleSisterPalette('seafoam');
-    const charcoal = getBigSisterPalette('charcoal');
+    const taro = getBigSisterPalette('taro');
 
-    // Distinct colors: Rosebud lilac bow tie vs Charcoal coral scarf
-    const distinct = resolveScorePillColors('little', rosebud, charcoal);
+    // Distinct colors: Rosebud lilac bow tie vs Taro coral scarf
+    const distinct = resolveScorePillColors('little', rosebud, taro);
     expect(distinct.left).toBe(rosebud.bow);
-    expect(distinct.right).toBe(charcoal.scarf);
+    expect(distinct.right).toBe(taro.scarf);
 
-    // Matching coral colors: Seafoam coral bow tie vs Charcoal coral scarf -> falls back to Seafoam ear color
-    const matchingLeftLittle = resolveScorePillColors('little', seafoam, charcoal);
+    // Matching coral colors: Seafoam coral bow tie vs Taro coral scarf -> falls back to Seafoam ear color
+    const matchingLeftLittle = resolveScorePillColors('little', seafoam, taro);
     expect(matchingLeftLittle.left).toBe(seafoam.ear);
-    expect(matchingLeftLittle.right).toBe(charcoal.scarf);
+    expect(matchingLeftLittle.right).toBe(taro.scarf);
 
-    const matchingRightLittle = resolveScorePillColors('big', charcoal, seafoam);
-    expect(matchingRightLittle.left).toBe(charcoal.scarf);
+    const matchingRightLittle = resolveScorePillColors('big', taro, seafoam);
+    expect(matchingRightLittle.left).toBe(taro.scarf);
     expect(matchingRightLittle.right).toBe(seafoam.ear);
   });
 });
