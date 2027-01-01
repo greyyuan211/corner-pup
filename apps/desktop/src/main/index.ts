@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, BrowserWindow, ipcMain, Menu, screen, Tray } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import {
   applyFeedComplete,
   applyPet,
@@ -37,6 +38,7 @@ import {
 import { MannersMonitor } from './manners.js';
 import { getStateFilePath, loadPersistedState, savePersistedState } from './store.js';
 import { createFallbackTrayIcon, trayIconFromDataUrl } from './tray-icon.js';
+import { startAutoUpdates, type AutoUpdateHandle } from './updater.js';
 import {
   clampWindowToWorkArea,
   getBadmintonOverlayBounds,
@@ -57,6 +59,7 @@ let gameWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
 let petHiddenForGame = false;
+let autoUpdates: AutoUpdateHandle | null = null;
 
 let state: PersistedState;
 const talkScheduler = new TalkScheduler({
@@ -913,6 +916,10 @@ if (!gotLock) {
     petWindow = createPetWindow();
     createTray();
     startBackgroundTimers();
+    autoUpdates = startAutoUpdates({
+      updater: autoUpdater,
+      enabled: app.isPackaged && !IS_SMOKE_TEST,
+    });
 
     screen.on('display-metrics-changed', () => {
       if (petWindow && !petWindow.isDestroyed() && motionMode === 'idle') {
@@ -940,6 +947,7 @@ if (!gotLock) {
     stopMotionTimer();
     if (needsTimer) clearInterval(needsTimer);
     if (talkTimer) clearInterval(talkTimer);
+    autoUpdates?.stop();
     mannersMonitor.stop();
     if (state) {
       state = {

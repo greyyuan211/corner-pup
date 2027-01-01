@@ -1,21 +1,27 @@
 {
   "name": "@corner-pup/desktop",
+  "productName": "Corner Pup",
   "version": "0.1.0",
   "private": true,
-  "description": "Corner Pup desktop pet",
+  "description": "Corner Pup desktop pet and badminton game",
+  "author": "Corner Pup",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
-    "test:launch": "vitest run tests/electron-launch.test.ts"
+    "test:launch": "vitest run tests/electron-launch.test.ts",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:win:publish": "electron-builder --win nsis --publish always"
   },
   "dependencies": {
-    "@corner-pup/art": "*",
-    "@corner-pup/core": "*"
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
-    "electron": "^45.8.3",
+    "@corner-pup/art": "*",
+    "@corner-pup/core": "*",
+    "electron": "45.8.3",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "vite": "^8.4.6"
   }

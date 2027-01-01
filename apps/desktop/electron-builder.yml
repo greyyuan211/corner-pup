@@ -1,0 +1,30 @@
+appId: io.github.greyyuan211.corner-pup
+productName: Corner Pup
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+electronLanguages:
+  - en-US
+# A per-user one-click installer names its install folder and the updater's cache
+# folder after the package name. The workspace name is the scoped "@corner-pup/desktop",
+# which would install to "Programs\@corner-pupdesktop"; this name only affects the build.
+extraMetadata:
+  name: corner-pup
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: resources/icon.png
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: Corner-Pup-Setup-${version}.${ext}
+  include: resources/installer.nsh
+publish:
+  provider: github
+  owner: greyyuan211
+  repo: corner-pup
+  releaseType: release
