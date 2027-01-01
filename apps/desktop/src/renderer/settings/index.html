@@ -9,30 +9,43 @@
   <body>
     <main class="shell">
       <section class="group">
-        <h1 class="heading">Little sister</h1>
-        <div class="designs" role="radiogroup" aria-label="Little sister design">
+        <h1 class="heading" data-i18n="settings.littleSister">Little sister</h1>
+        <div
+          class="designs"
+          role="radiogroup"
+          aria-label="Little sister design"
+          data-i18n-aria="settings.littleSisterDesign"
+        >
           <button type="button" class="dtile" role="radio" aria-checked="true" data-design="rosebud">
             <canvas width="150" height="124" data-dcanvas="rosebud" aria-hidden="true"></canvas>
-            <span class="dname">Rosebud<span class="rec">Recommended</span></span>
+            <span class="dname"
+              ><span data-i18n="littleSisterLooks.rosebud">Rosebud</span
+              ><span class="rec" data-i18n="settings.recommended">Recommended</span></span
+            >
           </button>
           <button type="button" class="dtile" role="radio" aria-checked="false" data-design="lilac">
             <canvas width="150" height="124" data-dcanvas="lilac" aria-hidden="true"></canvas>
-            <span class="dname">Lilac</span>
+            <span class="dname" data-i18n="littleSisterLooks.lilac">Lilac</span>
           </button>
           <button type="button" class="dtile" role="radio" aria-checked="false" data-design="seafoam">
             <canvas width="150" height="124" data-dcanvas="seafoam" aria-hidden="true"></canvas>
-            <span class="dname">Seafoam</span>
+            <span class="dname" data-i18n="littleSisterLooks.seafoam">Seafoam</span>
           </button>
           <button type="button" class="dtile" role="radio" aria-checked="false" data-design="truffle">
             <canvas width="150" height="124" data-dcanvas="truffle" aria-hidden="true"></canvas>
-            <span class="dname">Truffle</span>
+            <span class="dname" data-i18n="littleSisterLooks.truffle">Truffle</span>
           </button>
         </div>
 
         <div class="rows">
           <div class="field">
-            <span class="flabel">Name</span>
-            <span class="seg" role="group" aria-label="Little sister name presets">
+            <span class="flabel" data-i18n="settings.name">Name</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Little sister name presets"
+              data-i18n-aria="settings.littleSisterNamePresets"
+            >
               <button type="button" data-pet-name="Pip" aria-pressed="true">Pip</button>
               <button type="button" data-pet-name="Bean" aria-pressed="false">Bean</button>
               <button type="button" data-pet-name="Mochi" aria-pressed="false">Mochi</button>
@@ -42,7 +55,9 @@
               class="name-input"
               id="pet-name-own"
               placeholder="Or type one"
+              data-i18n-placeholder="settings.ownNamePlaceholder"
               aria-label="Little sister own name"
+              data-i18n-aria="settings.littleSisterOwnName"
               maxlength="16"
               autocomplete="off"
               spellcheck="false"
@@ -50,26 +65,28 @@
           </div>
 
           <div class="field">
-            <span class="flabel">Colors</span>
+            <span class="flabel" data-i18n="settings.colors">Colors</span>
             <label class="cpick">
               <input type="color" class="color-input" id="color-fur" value="#f8d7de" />
-              Fur
+              <span data-i18n="settings.fur">Fur</span>
             </label>
             <label class="cpick">
               <input type="color" class="color-input" id="color-ears" value="#e99aaf" />
-              Ears
+              <span data-i18n="settings.ears">Ears</span>
             </label>
             <label class="cpick">
               <input type="color" class="color-input" id="color-bow" value="#b79ce6" />
-              Bow tie
+              <span data-i18n="settings.bowTie">Bow tie</span>
             </label>
-            <button type="button" class="mini" id="reset-colors">Reset colors</button>
+            <button type="button" class="mini" id="reset-colors" data-i18n="settings.resetColors">
+              Reset colors
+            </button>
           </div>
         </div>
       </section>
 
       <section class="group">
-        <h2 class="heading">Big sister</h2>
+        <h2 class="heading" data-i18n="settings.bigSister">Big sister</h2>
         <div class="big-grid">
           <canvas
             id="big-preview"
@@ -77,11 +94,17 @@
             width="120"
             height="110"
             aria-label="Big sister preview"
+            data-i18n-aria="settings.bigSisterPreview"
           ></canvas>
           <div class="rows">
             <div class="field">
-              <span class="flabel">Name</span>
-              <span class="seg" role="group" aria-label="Big sister name presets">
+              <span class="flabel" data-i18n="settings.name">Name</span>
+              <span
+                class="seg"
+                role="group"
+                aria-label="Big sister name presets"
+                data-i18n-aria="settings.bigSisterNamePresets"
+              >
                 <button type="button" data-sis-name="Taro" aria-pressed="true">Taro</button>
                 <button type="button" data-sis-name="Juniper" aria-pressed="false">Juniper</button>
                 <button type="button" data-sis-name="Maple" aria-pressed="false">Maple</button>
@@ -91,7 +114,9 @@
                 class="name-input"
                 id="sis-name-own"
                 placeholder="Or type one"
+                data-i18n-placeholder="settings.ownNamePlaceholder"
                 aria-label="Big sister own name"
+                data-i18n-aria="settings.bigSisterOwnName"
                 maxlength="16"
                 autocomplete="off"
                 spellcheck="false"
@@ -99,16 +124,24 @@
             </div>
 
             <div class="field">
-              <span class="flabel">Look</span>
-              <span class="seg" role="group" aria-label="Big sister look">
+              <span class="flabel" data-i18n="settings.look">Look</span>
+              <span
+                class="seg"
+                role="group"
+                aria-label="Big sister look"
+                data-i18n-aria="settings.bigSisterLook"
+              >
                 <button type="button" data-sis-look="taro" aria-pressed="true">
-                  <span class="sw sw-taro"></span>Taro
+                  <span class="sw sw-taro"></span
+                  ><span data-i18n="bigSisterLooks.taro">Taro</span>
                 </button>
                 <button type="button" data-sis-look="silver" aria-pressed="false">
-                  <span class="sw sw-silver"></span>Silver
+                  <span class="sw sw-silver"></span
+                  ><span data-i18n="bigSisterLooks.silver">Silver</span>
                 </button>
                 <button type="button" data-sis-look="hazel" aria-pressed="false">
-                  <span class="sw sw-hazel"></span>Hazel
+                  <span class="sw sw-hazel"></span
+                  ><span data-i18n="bigSisterLooks.hazel">Hazel</span>
                 </button>
               </span>
             </div>
@@ -117,50 +150,109 @@
       </section>
 
       <section class="group">
-        <h2 class="heading">Desktop</h2>
+        <h2 class="heading" data-i18n="settings.desktop">Desktop</h2>
         <div class="desktop-row">
           <div class="field">
-            <span class="flabel-auto">Corner</span>
-            <span class="seg" role="group" aria-label="Corner">
-              <button type="button" data-corner="left" aria-pressed="false">Bottom left</button>
-              <button type="button" data-corner="right" aria-pressed="true">Bottom right</button>
+            <span class="flabel-auto" data-i18n="settings.corner">Corner</span>
+            <span class="seg" role="group" aria-label="Corner" data-i18n-aria="settings.corner">
+              <button
+                type="button"
+                data-corner="left"
+                aria-pressed="false"
+                data-i18n="settings.bottomLeft"
+              >
+                Bottom left
+              </button>
+              <button
+                type="button"
+                data-corner="right"
+                aria-pressed="true"
+                data-i18n="settings.bottomRight"
+              >
+                Bottom right
+              </button>
             </span>
           </div>
 
           <div class="field">
-            <span class="flabel-auto">Talks</span>
-            <span class="seg" role="group" aria-label="Talk pace">
-              <button type="button" data-talk="quiet" aria-pressed="false">Quiet</button>
-              <button type="button" data-talk="sometimes" aria-pressed="true">Sometimes</button>
-              <button type="button" data-talk="chatty" aria-pressed="false">Chatty</button>
+            <span class="flabel-auto" data-i18n="settings.talks">Talks</span>
+            <span class="seg" role="group" aria-label="Talk pace" data-i18n-aria="settings.talkPace">
+              <button type="button" data-talk="quiet" aria-pressed="false" data-i18n="talkPaces.quiet">
+                Quiet
+              </button>
+              <button
+                type="button"
+                data-talk="sometimes"
+                aria-pressed="true"
+                data-i18n="talkPaces.sometimes"
+              >
+                Sometimes
+              </button>
+              <button type="button" data-talk="chatty" aria-pressed="false" data-i18n="talkPaces.chatty">
+                Chatty
+              </button>
             </span>
           </div>
 
           <div class="field">
-            <span class="flabel-auto">Sound</span>
-            <span class="seg" role="group" aria-label="Sound">
-              <button type="button" data-muted="false" aria-pressed="true">On</button>
-              <button type="button" data-muted="true" aria-pressed="false">Muted</button>
+            <span class="flabel-auto" data-i18n="settings.sound">Sound</span>
+            <span class="seg" role="group" aria-label="Sound" data-i18n-aria="settings.sound">
+              <button type="button" data-muted="false" aria-pressed="true" data-i18n="settings.soundOn">
+                On
+              </button>
+              <button
+                type="button"
+                data-muted="true"
+                aria-pressed="false"
+                data-i18n="settings.soundMuted"
+              >
+                Muted
+              </button>
+            </span>
+          </div>
+        </div>
+        <div class="desktop-row">
+          <div class="field">
+            <span class="flabel-auto" data-i18n="settings.language">Language</span>
+            <span class="seg" role="group" aria-label="Language" data-i18n-aria="settings.language">
+              <button type="button" data-language="en" lang="en" aria-pressed="true">English</button>
+              <button type="button" data-language="zh" lang="zh-CN" aria-pressed="false">中文</button>
             </span>
           </div>
         </div>
       </section>
 
       <section class="group">
-        <h2 class="heading">Badminton</h2>
+        <h2 class="heading" data-i18n="settings.badminton">Badminton</h2>
         <div class="desktop-row">
           <div class="field">
-            <span class="flabel-auto">Computer</span>
-            <span class="seg" role="group" aria-label="Computer level">
-              <button type="button" data-cpu="easy" aria-pressed="false">Easy</button>
-              <button type="button" data-cpu="normal" aria-pressed="true">Normal</button>
-              <button type="button" data-cpu="hard" aria-pressed="false">Hard</button>
+            <span class="flabel-auto" data-i18n="badminton.computer">Computer</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Computer level"
+              data-i18n-aria="badminton.computerLevel"
+            >
+              <button type="button" data-cpu="easy" aria-pressed="false" data-i18n="cpuLevels.easy">
+                Easy
+              </button>
+              <button type="button" data-cpu="normal" aria-pressed="true" data-i18n="cpuLevels.normal">
+                Normal
+              </button>
+              <button type="button" data-cpu="hard" aria-pressed="false" data-i18n="cpuLevels.hard">
+                Hard
+              </button>
             </span>
           </div>
 
           <div class="field">
-            <span class="flabel-auto">Race to</span>
-            <span class="seg" role="group" aria-label="Points to win">
+            <span class="flabel-auto" data-i18n="badminton.raceTo">Race to</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Points to win"
+              data-i18n-aria="badminton.pointsToWin"
+            >
               <button type="button" data-race="7" aria-pressed="true">7</button>
               <button type="button" data-race="11" aria-pressed="false">11</button>
               <button type="button" data-race="21" aria-pressed="false">21</button>
@@ -168,8 +260,8 @@
           </div>
 
           <div class="field">
-            <span class="flabel-auto">You play</span>
-            <span class="seg" role="group" aria-label="Your pup">
+            <span class="flabel-auto" data-i18n="badminton.youPlay">You play</span>
+            <span class="seg" role="group" aria-label="Your pup" data-i18n-aria="badminton.yourPup">
               <button type="button" data-play-as="little_sister" id="settings-play-little" aria-pressed="true">
                 Pip
               </button>

@@ -12,6 +12,8 @@ export type RaceToPoints = 7 | 11 | 21;
 
 export type PlayAsSister = 'little_sister' | 'big_sister';
 
+export type Language = 'en' | 'zh';
+
 export type EarStyle = 'drop' | 'fold' | 'round' | 'puff';
 
 export type MarkKind = 'heart' | 'star' | 'freckles' | 'blaze';
@@ -94,6 +96,7 @@ export interface CornerPupSettings {
   talkPace: TalkPace;
   muted: boolean;
   startWithWindows: boolean;
+  language: Language;
 }
 
 export interface PersistedState {

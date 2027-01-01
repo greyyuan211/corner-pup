@@ -5,19 +5,25 @@ import {
   applyFeedComplete,
   applyPet,
   drainNeeds,
+  getUiStrings,
   isBigSisterLook,
   isCorner,
   isCpuLevel,
+  isLanguage,
   isLittleSisterLook,
   isPlayAsSister,
   isRaceToPoints,
   isTalkPace,
+  LANGUAGE_IDS,
+  LANGUAGE_NAMES,
+  languageFromLocale,
   sanitizeLittleSisterColors,
   sanitizeName,
   TalkScheduler,
   type Corner,
   type CornerPupSettings,
   type GamePrefs,
+  type Language,
   type PersistedState,
   type TalkCategory,
   type TalkPace,
@@ -266,6 +272,7 @@ function updateSettings(patch: Partial<CornerPupSettings>): PersistedState {
       typeof patch.startWithWindows === 'boolean'
         ? patch.startWithWindows
         : prev.startWithWindows,
+    language: isLanguage(patch.language) ? patch.language : prev.language,
   };
 
   state = {
@@ -445,13 +452,13 @@ function openSettingsWindow(): void {
 
   settingsWindow = new BrowserWindow({
     width: 720,
-    height: 620,
+    height: 650,
     useContentSize: true,
     resizable: false,
     maximizable: false,
     minimizable: true,
     autoHideMenuBar: true,
-    title: 'Corner Pup settings',
+    title: getUiStrings(state.settings.language).settings.windowTitle,
     backgroundColor: '#FFF8EC',
     show: !IS_SMOKE_TEST,
     webPreferences: {
@@ -477,18 +484,34 @@ function rebuildTrayMenu(): void {
   if (!tray) return;
   const visible = Boolean(petWindow && !petWindow.isDestroyed() && petWindow.isVisible());
   const petName = state.settings.littleSisterName;
+  const strings = getUiStrings(state.settings.language);
+  const t = strings.tray;
 
   const setTalkPace = (pace: TalkPace) => {
     updateSettings({ talkPace: pace });
   };
+  const talkPaceItem = (pace: TalkPace): Electron.MenuItemConstructorOptions => ({
+    label: strings.talkPaces[pace],
+    type: 'radio',
+    checked: state.settings.talkPace === pace,
+    click: () => setTalkPace(pace),
+  });
+  const languageItem = (language: Language): Electron.MenuItemConstructorOptions => ({
+    label: LANGUAGE_NAMES[language],
+    type: 'radio',
+    checked: state.settings.language === language,
+    click: () => {
+      updateSettings({ language });
+    },
+  });
 
   const menu = Menu.buildFromTemplate([
     {
-      label: visible ? `Hide ${petName}` : `Show ${petName}`,
+      label: visible ? t.hide(petName) : t.show(petName),
       click: () => togglePetVisibility(),
     },
     {
-      label: 'Feed',
+      label: t.feed,
       click: () => {
         if (petWindow && !petWindow.isDestroyed() && !petWindow.isVisible()) {
           petWindow.showInactive();
@@ -498,7 +521,7 @@ function rebuildTrayMenu(): void {
       },
     },
     {
-      label: gameWindow && !gameWindow.isDestroyed() ? 'Close badminton' : 'Play badminton',
+      label: gameWindow && !gameWindow.isDestroyed() ? t.closeBadminton : t.playBadminton,
       click: () => {
         if (gameWindow && !gameWindow.isDestroyed()) {
           closeBadmintonWindow();
@@ -508,35 +531,20 @@ function rebuildTrayMenu(): void {
       },
     },
     {
-      label: 'Talks',
-      submenu: [
-        {
-          label: 'Quiet',
-          type: 'radio',
-          checked: state.settings.talkPace === 'quiet',
-          click: () => setTalkPace('quiet'),
-        },
-        {
-          label: 'Sometimes',
-          type: 'radio',
-          checked: state.settings.talkPace === 'sometimes',
-          click: () => setTalkPace('sometimes'),
-        },
-        {
-          label: 'Chatty',
-          type: 'radio',
-          checked: state.settings.talkPace === 'chatty',
-          click: () => setTalkPace('chatty'),
-        },
-      ],
+      label: t.talks,
+      submenu: [talkPaceItem('quiet'), talkPaceItem('sometimes'), talkPaceItem('chatty')],
     },
     {
-      label: 'Settings',
+      label: t.language,
+      submenu: LANGUAGE_IDS.map(languageItem),
+    },
+    {
+      label: t.settings,
       click: () => openSettingsWindow(),
     },
     { type: 'separator' },
     {
-      label: 'Start with Windows',
+      label: t.startWithWindows,
       type: 'checkbox',
       checked: state.settings.startWithWindows,
       click: (item) => {
@@ -544,7 +552,7 @@ function rebuildTrayMenu(): void {
       },
     },
     {
-      label: 'Mute',
+      label: t.mute,
       type: 'checkbox',
       checked: state.settings.muted,
       click: (item) => {
@@ -553,7 +561,7 @@ function rebuildTrayMenu(): void {
     },
     { type: 'separator' },
     {
-      label: 'Quit',
+      label: t.quit,
       click: () => {
         isQuitting = true;
         app.quit();
@@ -736,7 +744,7 @@ function registerIpc(): void {
   });
 
   ipcMain.handle(IPC_CHANNELS.PET_REQUEST_LINE, (_event, category: TalkCategory) => {
-    return talkScheduler.pickLine(category);
+    return talkScheduler.pickLine(category, state.settings.language);
   });
 }
 
@@ -765,7 +773,12 @@ async function checkScheduledTalk(): Promise<void> {
     needs: drainNeeds(state.needs, Date.now()),
   };
   const manners = await mannersMonitor.getState();
-  const result = talkScheduler.pollScheduledTalk(state.settings.talkPace, state.needs, manners);
+  const result = talkScheduler.pollScheduledTalk(
+    state.settings.talkPace,
+    state.needs,
+    manners,
+    state.settings.language,
+  );
   if (result) {
     sendPetCommand({ type: 'talk', text: result.text });
   }
@@ -886,7 +899,11 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
-    state = loadPersistedState(app.getPath('userData'), Date.now());
+    state = loadPersistedState(
+      app.getPath('userData'),
+      Date.now(),
+      languageFromLocale(app.getPreferredSystemLanguages()[0] ?? app.getLocale()),
+    );
     persistNow();
     talkScheduler.setPace(state.settings.talkPace, Date.now());
     applyStartWithWindows(state.settings.startWithWindows);

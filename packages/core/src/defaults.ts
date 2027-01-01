@@ -3,6 +3,7 @@ import type {
   CornerPupSettings,
   GamePrefs,
   GameStats,
+  Language,
   LittleSisterDesignMeta,
   LittleSisterLook,
   PersistedState,
@@ -97,6 +98,7 @@ export const DEFAULT_SETTINGS: CornerPupSettings = {
   talkPace: 'sometimes',
   muted: false,
   startWithWindows: true,
+  language: 'en',
 };
 
 export const DEFAULT_GAME_PREFS: GamePrefs = {
@@ -118,12 +120,16 @@ export function createDefaultNeeds(nowMs: number): PetNeeds {
   };
 }
 
-export function createDefaultState(nowMs: number): PersistedState {
+export function createDefaultState(
+  nowMs: number,
+  language: Language = DEFAULT_SETTINGS.language,
+): PersistedState {
   return {
     version: 1,
     settings: {
       ...DEFAULT_SETTINGS,
       littleSisterColors: {},
+      language,
     },
     needs: createDefaultNeeds(nowMs),
     stats: { ...DEFAULT_STATS },

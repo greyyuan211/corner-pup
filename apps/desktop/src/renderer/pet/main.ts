@@ -3,6 +3,7 @@ import {
   createDefaultState,
   getTimeOfDay,
   HUNGRY_THRESHOLD,
+  LANGUAGE_HTML_TAGS,
   type Corner,
   type PersistedState,
   type TalkCategory,
@@ -612,6 +613,7 @@ async function init(): Promise<void> {
 
   appState = await window.cornerPup.getState();
   audio.setMuted(appState.settings.muted);
+  document.documentElement.lang = LANGUAGE_HTML_TAGS[appState.settings.language];
   pet.x = anchorX(appState.settings.corner);
   pet.face = inwardDir();
   syncTrayIcon();
@@ -620,6 +622,7 @@ async function init(): Promise<void> {
   window.cornerPup.onStateChanged((next) => {
     appState = next;
     audio.setMuted(next.settings.muted);
+    document.documentElement.lang = LANGUAGE_HTML_TAGS[next.settings.language];
     syncTrayIcon();
   });
 

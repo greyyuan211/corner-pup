@@ -7,12 +7,14 @@ import {
   LITTLE_SISTER_LOOK_IDS,
   MAX_NAME_LENGTH,
 } from './defaults.js';
+import { isLanguage } from './i18n.js';
 import { clampNeed, drainNeeds } from './needs.js';
 import type {
   BigSisterLook,
   Corner,
   CornerPupSettings,
   CpuLevel,
+  Language,
   LittleSisterColorOverrides,
   LittleSisterColors,
   LittleSisterLook,
@@ -115,8 +117,16 @@ function hydrateBigSisterName(rawName: unknown, rawLook: unknown): string {
   return retired ? DEFAULT_SETTINGS.bigSisterName : name;
 }
 
-export function hydratePersistedState(raw: unknown, nowMs: number): PersistedState {
-  const fallback = createDefaultState(nowMs);
+/**
+ * Builds a valid state from whatever was saved. `defaultLanguage` is used when
+ * no language was saved yet, such as on first launch.
+ */
+export function hydratePersistedState(
+  raw: unknown,
+  nowMs: number,
+  defaultLanguage: Language = DEFAULT_SETTINGS.language,
+): PersistedState {
+  const fallback = createDefaultState(nowMs, defaultLanguage);
   if (!raw || typeof raw !== 'object') {
     return fallback;
   }
@@ -165,6 +175,7 @@ export function hydratePersistedState(raw: unknown, nowMs: number): PersistedSta
       typeof rawSettings['startWithWindows'] === 'boolean'
         ? rawSettings['startWithWindows']
         : DEFAULT_SETTINGS.startWithWindows,
+    language: isLanguage(rawSettings['language']) ? rawSettings['language'] : defaultLanguage,
   };
 
   const savedUpdatedAt =

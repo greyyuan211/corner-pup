@@ -198,7 +198,7 @@ describe('badminton scoring, rules, and computer player', () => {
     }
   });
 
-  it('awards Out and Into the net points to the opponent with short messages', () => {
+  it('awards out and into-the-net points to the opponent', () => {
     const keys = { left: false, right: false };
 
     // Out beyond RIGHT_IN hit by human (player 0) -> CPU (player 1) scores with "Out"
@@ -214,9 +214,9 @@ describe('badminton scoring, rules, and computer player', () => {
     expect(stateOut.phase).toBe('point');
     expect(stateOut.score).toEqual([0, 1]);
     expect(stateOut.server).toBe(1);
-    expect(stateOut.why).toBe('Out');
-    expect(stateOut.msg).toBe('Taro scores');
-    expect(outEvents.some((e) => e.type === 'point' && e.reason === 'Out')).toBe(true);
+    expect(stateOut.why).toBe('out');
+    expect(stateOut.pointWinner).toBe(1);
+    expect(outEvents.some((e) => e.type === 'point' && e.reason === 'out')).toBe(true);
 
     // Into the net landing on human side -> CPU scores with "Into the net"
     const stateNet = createBadmintonState(DEFAULT_CONFIG);
@@ -229,7 +229,7 @@ describe('badminton scoring, rules, and computer player', () => {
     stateNet.shuttle.lastHitter = 0;
     stepBadminton(stateNet, PHYSICS_STEP, keys);
     expect(stateNet.score).toEqual([0, 1]);
-    expect(stateNet.why).toBe('Into the net');
+    expect(stateNet.why).toBe('net');
   });
 
   it('enforces one hit per side so the last hitter cannot strike the shuttle again', () => {

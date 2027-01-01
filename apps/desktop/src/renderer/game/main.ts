@@ -3,6 +3,7 @@ import {
   COURT_WIDTH,
   createBadmintonState,
   createDefaultState,
+  getUiStrings,
   PHYSICS_STEP,
   setBadmintonPaused,
   startNewMatch,
@@ -15,6 +16,7 @@ import {
   type BadmintonState,
   type CpuLevel,
   type GameAction,
+  type Language,
   type PersistedState,
   type PlayAsSister,
   type RaceToPoints,
@@ -27,6 +29,7 @@ import {
   HUD_CLOSE_BTN,
   HUD_PAUSE_BTN,
 } from '@corner-pup/art';
+import { applyPageLanguage } from '../i18n.js';
 import { BadmintonAudio } from './sound.js';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -100,10 +103,16 @@ function hudButtonAt(p: { x: number; y: number }): 'pause' | 'close' | null {
   return null;
 }
 
+let shownLanguage: Language | null = null;
+
 function syncPauseUi(): void {
+  const language = appState.settings.language;
+  if (language !== shownLanguage) {
+    shownLanguage = language;
+    applyPageLanguage(language, 'badminton.windowTitle');
+  }
   pauseBackdrop.hidden = !game.paused;
-  const wins = appState.stats.wins;
-  pauseWins.textContent = `${wins} ${wins === 1 ? 'win' : 'wins'}`;
+  pauseWins.textContent = getUiStrings(language).badminton.wins(appState.stats.wins);
 
   playAsLittleBtn.textContent = fitText(appState.settings.littleSisterName || 'Pip', 12);
   playAsBigBtn.textContent = fitText(appState.settings.bigSisterName || 'Taro', 12);
@@ -370,6 +379,7 @@ function draw(timeSec: number): void {
     focused,
     hoveredButton,
     showPauseMessage: false,
+    language: appState.settings.language,
   });
 }
 

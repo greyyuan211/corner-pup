@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   computeNextTalkDelayMs,
   getAllTalkLines,
+  LANGUAGE_IDS,
   shouldSilenceTalk,
+  TALK_LINES,
   TalkScheduler,
+  type TalkCategory,
 } from '../src/index.js';
 
 const MIN_MS = 60 * 1000;
@@ -45,21 +48,22 @@ describe('talk pacing, manners, and line bank (BIB-4/BIB-6 spec)', () => {
 
     // Chatty with random=0.5 schedules 15 min ahead
     now += 14 * MIN_MS;
-    expect(scheduler.pollScheduledTalk('chatty', hungryNeeds, clearManners)).toBeNull();
+    expect(scheduler.pollScheduledTalk('chatty', hungryNeeds, clearManners, 'en')).toBeNull();
 
     // At 15 min, silenced if fullscreen app is running, and rescheduled
     now += 1 * MIN_MS;
     expect(
-      scheduler.pollScheduledTalk('chatty', hungryNeeds, {
-        isLocked: false,
-        idleSeconds: 5,
-        isFullscreenAppActive: true,
-      }),
+      scheduler.pollScheduledTalk(
+        'chatty',
+        hungryNeeds,
+        { isLocked: false, idleSeconds: 5, isFullscreenAppActive: true },
+        'en',
+      ),
     ).toBeNull();
 
     // Next slot 15 min later with clear manners emits a hungry line
     now += 15 * MIN_MS;
-    const result = scheduler.pollScheduledTalk('chatty', hungryNeeds, clearManners);
+    const result = scheduler.pollScheduledTalk('chatty', hungryNeeds, clearManners, 'en');
     expect(result).not.toBeNull();
     expect(result?.category).toBe('hungry');
     expect(result?.text.length).toBeGreaterThan(0);
@@ -67,15 +71,41 @@ describe('talk pacing, manners, and line bank (BIB-4/BIB-6 spec)', () => {
     // Quiet mode never emits unsolicited lines
     scheduler.setPace('quiet', now);
     now += 120 * MIN_MS;
-    expect(scheduler.pollScheduledTalk('quiet', hungryNeeds, clearManners)).toBeNull();
+    expect(scheduler.pollScheduledTalk('quiet', hungryNeeds, clearManners, 'en')).toBeNull();
   });
 
-  it('contains at least 60 written lines and uses zero exclamation points', () => {
-    const lines = getAllTalkLines();
-    expect(lines.length).toBeGreaterThanOrEqual(60);
-    for (const line of lines) {
-      expect(line).not.toContain('!');
-      expect(line.trim().length).toBeGreaterThan(0);
+  it('contains at least 60 written lines per language and uses zero exclamation points', () => {
+    for (const language of LANGUAGE_IDS) {
+      const lines = getAllTalkLines(language);
+      expect(lines.length).toBeGreaterThanOrEqual(60);
+      for (const line of lines) {
+        expect(line).not.toContain('!');
+        expect(line).not.toContain('！');
+        expect(line.trim().length).toBeGreaterThan(0);
+      }
     }
+  });
+
+  it('gives Chinese the same number of lines as English in every category', () => {
+    const categories = Object.keys(TALK_LINES.en) as TalkCategory[];
+    expect(Object.keys(TALK_LINES.zh).sort()).toEqual([...categories].sort());
+    for (const category of categories) {
+      expect(TALK_LINES.zh[category].length).toBe(TALK_LINES.en[category].length);
+    }
+  });
+
+  it('speaks in the chosen language', () => {
+    let now = BASE_TIME;
+    const scheduler = new TalkScheduler({ now: () => now, random: () => 0.5 }, 'chatty');
+    const clearManners = { isLocked: false, idleSeconds: 12, isFullscreenAppActive: false };
+    const hungryNeeds = { full: 22, happy: 70, lastUpdatedAt: now };
+
+    expect(TALK_LINES.zh.boop).toContain(scheduler.pickLine('boop', 'zh'));
+    expect(TALK_LINES.en.boop).toContain(scheduler.pickLine('boop', 'en'));
+
+    now += 15 * MIN_MS;
+    const result = scheduler.pollScheduledTalk('chatty', hungryNeeds, clearManners, 'zh');
+    expect(result?.category).toBe('hungry');
+    expect(TALK_LINES.zh.hungry).toContain(result?.text);
   });
 });

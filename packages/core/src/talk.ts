@@ -1,7 +1,8 @@
-import { getTimeOfDay, TALK_LINES } from './lines.js';
+import { getTalkLines, getTimeOfDay } from './lines.js';
 import { HUNGRY_THRESHOLD } from './needs.js';
 import type {
   Clock,
+  Language,
   MannersState,
   PetNeeds,
   RandomSource,
@@ -69,8 +70,8 @@ export class TalkScheduler {
     return this.scheduleNext(pace, fromMs);
   }
 
-  pickLine(category: TalkCategory): string {
-    const pool = TALK_LINES[category];
+  pickLine(category: TalkCategory, language: Language): string {
+    const pool = getTalkLines(language, category);
     if (pool.length === 0) return '';
     if (pool.length === 1) return pool[0]!;
 
@@ -85,6 +86,7 @@ export class TalkScheduler {
     pace: TalkPace,
     needs: PetNeeds,
     manners: MannersState,
+    language: Language,
   ): ScheduledTalkResult | null {
     if (pace === 'quiet') {
       this.nextTalkAt = null;
@@ -117,7 +119,7 @@ export class TalkScheduler {
 
     return {
       category,
-      text: this.pickLine(category),
+      text: this.pickLine(category, language),
     };
   }
 }
