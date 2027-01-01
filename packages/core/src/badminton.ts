@@ -511,7 +511,7 @@ function makePlayer(index: PlayerIndex, side: CourtSide, human: boolean): Badmin
 export function getPlayerName(state: BadmintonState, player: BadmintonPlayer): string {
   return player.role === 'little'
     ? state.config.littleSisterName || 'Pip'
-    : state.config.bigSisterName || 'Pepper';
+    : state.config.bigSisterName || 'Taro';
 }
 
 export function applyRoster(state: BadmintonState): void {

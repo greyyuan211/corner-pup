@@ -175,14 +175,14 @@ export function getLittleSisterPalette(
 }
 
 export const BIG_SISTER_PALETTES: Record<BigSisterLook, PupPalette> = {
-  charcoal: {
-    fur: '#686A70',
-    shade: '#55575D',
-    ear: '#404247',
-    ear2: '#404247',
+  taro: {
+    fur: '#C2B0DC',
+    shade: '#AD9AC8',
+    ear: '#8F77B8',
+    ear2: '#8F77B8',
     muzzle: '#F4F0E8',
-    nose: '#1F2026',
-    eye: '#1C1D22',
+    nose: '#2C2333',
+    eye: '#1E1A24',
     scarf: '#F28A7B',
     scarf2: '#D86D5E',
     chest: '#F4F0E8',
@@ -214,5 +214,5 @@ export const BIG_SISTER_PALETTES: Record<BigSisterLook, PupPalette> = {
 };
 
 export function getBigSisterPalette(id: BigSisterLook): PupPalette {
-  return BIG_SISTER_PALETTES[id] ?? BIG_SISTER_PALETTES.charcoal;
+  return BIG_SISTER_PALETTES[id] ?? BIG_SISTER_PALETTES.taro;
 }

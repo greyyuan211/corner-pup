@@ -17,8 +17,8 @@ describe('persisted state hydration and BIB-4 defaults', () => {
       ears: '#E99AAF',
       bowTie: '#B79CE6',
     });
-    expect(state.settings.bigSisterName).toBe('Pepper');
-    expect(state.settings.bigSisterLook).toBe('charcoal');
+    expect(state.settings.bigSisterName).toBe('Taro');
+    expect(state.settings.bigSisterLook).toBe('taro');
     expect(state.settings.corner).toBe('right');
     expect(state.settings.talkPace).toBe('sometimes');
     expect(state.settings.startWithWindows).toBe(true);
@@ -61,5 +61,28 @@ describe('persisted state hydration and BIB-4 defaults', () => {
     expect(hydrated.needs.full).toBe(10);
     expect(hydrated.needs.happy).toBe(10);
     expect(hydrated.stats).toEqual({ bestRally: 14, wins: 3 });
+  });
+
+  it('moves the retired Pepper in Charcoal big sister to Taro and keeps other names', () => {
+    const retired = hydratePersistedState(
+      { version: 1, settings: { bigSisterName: 'Pepper', bigSisterLook: 'charcoal' } },
+      NOW,
+    );
+    expect(retired.settings.bigSisterName).toBe('Taro');
+    expect(retired.settings.bigSisterLook).toBe('taro');
+
+    const renamed = hydratePersistedState(
+      { version: 1, settings: { bigSisterName: 'Juniper', bigSisterLook: 'charcoal' } },
+      NOW,
+    );
+    expect(renamed.settings.bigSisterName).toBe('Juniper');
+    expect(renamed.settings.bigSisterLook).toBe('taro');
+
+    const chosenLater = hydratePersistedState(
+      { version: 1, settings: { bigSisterName: 'Pepper', bigSisterLook: 'silver' } },
+      NOW,
+    );
+    expect(chosenLater.settings.bigSisterName).toBe('Pepper');
+    expect(chosenLater.settings.bigSisterLook).toBe('silver');
   });
 });

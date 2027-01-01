@@ -106,7 +106,7 @@ function syncPauseUi(): void {
   pauseWins.textContent = `${wins} ${wins === 1 ? 'win' : 'wins'}`;
 
   playAsLittleBtn.textContent = fitText(appState.settings.littleSisterName || 'Pip', 12);
-  playAsBigBtn.textContent = fitText(appState.settings.bigSisterName || 'Pepper', 12);
+  playAsBigBtn.textContent = fitText(appState.settings.bigSisterName || 'Taro', 12);
 
   for (const btn of cpuButtons) {
     btn.setAttribute(

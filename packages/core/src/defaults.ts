@@ -77,13 +77,13 @@ export const LITTLE_SISTER_LOOK_IDS: readonly LittleSisterLook[] = [
 ];
 
 export const BIG_SISTER_LOOK_IDS: readonly BigSisterLook[] = [
-  'charcoal',
+  'taro',
   'silver',
   'hazel',
 ];
 
 export const LITTLE_SISTER_PRESET_NAMES = ['Pip', 'Bean', 'Mochi'] as const;
-export const BIG_SISTER_PRESET_NAMES = ['Pepper', 'Juniper', 'Maple'] as const;
+export const BIG_SISTER_PRESET_NAMES = ['Taro', 'Juniper', 'Maple'] as const;
 
 export const MAX_NAME_LENGTH = 16;
 
@@ -91,8 +91,8 @@ export const DEFAULT_SETTINGS: CornerPupSettings = {
   littleSisterName: 'Pip',
   littleSisterLook: 'rosebud',
   littleSisterColors: {},
-  bigSisterName: 'Pepper',
-  bigSisterLook: 'charcoal',
+  bigSisterName: 'Taro',
+  bigSisterLook: 'taro',
   corner: 'right',
   talkPace: 'sometimes',
   muted: false,

@@ -36,7 +36,7 @@ const DEFAULT_CONFIG: BadmintonConfig = {
   raceToPoints: 7,
   youPlay: 'little_sister',
   littleSisterName: 'Pip',
-  bigSisterName: 'Pepper',
+  bigSisterName: 'Taro',
 };
 
 describe('badminton shot solver and landing physics', () => {
@@ -215,7 +215,7 @@ describe('badminton scoring, rules, and computer player', () => {
     expect(stateOut.score).toEqual([0, 1]);
     expect(stateOut.server).toBe(1);
     expect(stateOut.why).toBe('Out');
-    expect(stateOut.msg).toBe('Pepper scores');
+    expect(stateOut.msg).toBe('Taro scores');
     expect(outEvents.some((e) => e.type === 'point' && e.reason === 'Out')).toBe(true);
 
     // Into the net landing on human side -> CPU scores with "Into the net"
