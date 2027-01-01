@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, screen, Tray } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, Tray } from 'electron';
 import {
   applyFeedComplete,
   applyPet,
@@ -18,7 +18,10 @@ import {
   type Corner,
   type CornerPupSettings,
   type GamePrefs,
+  type OwnPicturesBySister,
   type PersistedState,
+  type PicturePose,
+  type PictureSister,
   type TalkCategory,
   type TalkPace,
 } from '@corner-pup/core';
@@ -29,6 +32,12 @@ import {
   type PetMotionEvent,
 } from '../shared/ipc.js';
 import { MannersMonitor } from './manners.js';
+import {
+  clearSisterOwnPictures,
+  loadOwnPictures,
+  removeOwnPicture,
+  saveOwnPictureFromFile,
+} from './own-pictures.js';
 import { getStateFilePath, loadPersistedState, savePersistedState } from './store.js';
 import { createFallbackTrayIcon, trayIconFromDataUrl } from './tray-icon.js';
 import {
@@ -738,6 +747,76 @@ function registerIpc(): void {
   ipcMain.handle(IPC_CHANNELS.PET_REQUEST_LINE, (_event, category: TalkCategory) => {
     return talkScheduler.pickLine(category);
   });
+
+  const broadcastOwnPictures = (pictures: OwnPicturesBySister): void => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send(IPC_CHANNELS.OWN_PICTURES_CHANGED, pictures);
+      }
+    }
+  };
+
+  ipcMain.handle(IPC_CHANNELS.OWN_PICTURES_GET, () => {
+    return loadOwnPictures(app.getPath('userData'));
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.OWN_PICTURES_PICK,
+    async (event, sister: PictureSister, pose: PicturePose) => {
+      const userDataPath = app.getPath('userData');
+      const owner = BrowserWindow.fromWebContents(event.sender) ?? undefined;
+      const dialogOptions: Electron.OpenDialogOptions = {
+        title: 'Choose your own picture',
+        properties: ['openFile'],
+        filters: [
+          {
+            name: 'Pictures (PNG, WebP, JPEG, GIF)',
+            extensions: ['png', 'webp', 'jpg', 'jpeg', 'gif'],
+          },
+        ],
+      };
+      const result = owner
+        ? await dialog.showOpenDialog(owner, dialogOptions)
+        : await dialog.showOpenDialog(dialogOptions);
+
+      if (result.canceled || result.filePaths.length === 0) {
+        return {
+          ok: true as const,
+          canceled: true as const,
+          pictures: await loadOwnPictures(userDataPath),
+        };
+      }
+
+      const saved = await saveOwnPictureFromFile(userDataPath, sister, pose, result.filePaths[0]!);
+      if (!saved.ok) {
+        return {
+          ok: false as const,
+          error: saved.error,
+          pictures: await loadOwnPictures(userDataPath),
+        };
+      }
+      broadcastOwnPictures(saved.pictures);
+      return { ok: true as const, pictures: saved.pictures };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.OWN_PICTURES_REMOVE,
+    async (_event, sister: PictureSister, pose: PicturePose) => {
+      const pictures = await removeOwnPicture(app.getPath('userData'), sister, pose);
+      broadcastOwnPictures(pictures);
+      return pictures;
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.OWN_PICTURES_CLEAR_SISTER,
+    async (_event, sister: PictureSister) => {
+      const pictures = await clearSisterOwnPictures(app.getPath('userData'), sister);
+      broadcastOwnPictures(pictures);
+      return pictures;
+    },
+  );
 }
 
 function startBackgroundTimers(): void {

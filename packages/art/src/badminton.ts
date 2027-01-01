@@ -61,6 +61,10 @@ export interface DrawBadmintonSceneOptions {
   focused?: boolean;
   hoveredButton?: 'pause' | 'close' | null;
   showPauseMessage?: boolean;
+  pictures?: {
+    littleSister?: CanvasImageSource | null;
+    bigSister?: CanvasImageSource | null;
+  };
 }
 
 function paletteForRole(
@@ -187,6 +191,7 @@ export function drawBadmintonPlayer(
   p: BadmintonPlayer,
   pal: PupPalette,
   t: number,
+  picture?: CanvasImageSource | null,
 ): void {
   const lift = clamp((GROUND_Y - p.y) / 120, 0, 1);
   c.fillStyle = `rgba(40,40,50,${0.18 * (1 - lift * 0.5)})`;
@@ -237,6 +242,7 @@ export function drawBadmintonPlayer(
     racket: true,
     racketAng: getRacketAngle(state, p),
     earLift: p.onGround ? 0 : 0.3,
+    picture,
   });
 }
 
@@ -500,8 +506,24 @@ export function drawBadmintonScene(
 
   const p0 = state.players[0];
   const p1 = state.players[1];
-  drawBadmintonPlayer(c, state, p0, paletteForRole(p0.role, littlePalette, bigPalette), timeSec);
-  drawBadmintonPlayer(c, state, p1, paletteForRole(p1.role, littlePalette, bigPalette), timeSec);
+  const picFor = (role: SisterRole): CanvasImageSource | null | undefined =>
+    role === 'little' ? o.pictures?.littleSister : o.pictures?.bigSister;
+  drawBadmintonPlayer(
+    c,
+    state,
+    p0,
+    paletteForRole(p0.role, littlePalette, bigPalette),
+    timeSec,
+    picFor(p0.role),
+  );
+  drawBadmintonPlayer(
+    c,
+    state,
+    p1,
+    paletteForRole(p1.role, littlePalette, bigPalette),
+    timeSec,
+    picFor(p1.role),
+  );
 
   drawBadmintonHud(c, state, littlePalette, bigPalette, o.hoveredButton ?? null);
   drawShuttle(c, state);

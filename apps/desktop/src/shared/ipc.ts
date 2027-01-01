@@ -2,7 +2,10 @@ import type {
   Corner,
   CornerPupSettings,
   GamePrefs,
+  OwnPicturesBySister,
   PersistedState,
+  PicturePose,
+  PictureSister,
   TalkCategory,
 } from '@corner-pup/core';
 
@@ -26,6 +29,11 @@ export const IPC_CHANNELS = {
   BADMINTON_OPEN: 'corner-pup:badminton-open',
   BADMINTON_CLOSE: 'corner-pup:badminton-close',
   BADMINTON_BLUR: 'corner-pup:badminton-blur',
+  OWN_PICTURES_GET: 'corner-pup:own-pictures-get',
+  OWN_PICTURES_CHANGED: 'corner-pup:own-pictures-changed',
+  OWN_PICTURES_PICK: 'corner-pup:own-pictures-pick',
+  OWN_PICTURES_REMOVE: 'corner-pup:own-pictures-remove',
+  OWN_PICTURES_CLEAR_SISTER: 'corner-pup:own-pictures-clear-sister',
 } as const;
 
 export type PetMotionMode = 'idle' | 'drag' | 'fall' | 'walk';
@@ -47,6 +55,11 @@ export interface GameResultPayload {
   wonMatch?: boolean;
 }
 
+export type PickOwnPictureResult =
+  | { ok: true; canceled?: false; pictures: OwnPicturesBySister }
+  | { ok: true; canceled: true; pictures: OwnPicturesBySister }
+  | { ok: false; error: string; pictures: OwnPicturesBySister };
+
 export interface CornerPupBridge {
   getState: () => Promise<PersistedState>;
   onStateChanged: (listener: (state: PersistedState) => void) => () => void;
@@ -67,4 +80,9 @@ export interface CornerPupBridge {
   closeBadminton: () => void;
   onBadmintonBlur: (listener: () => void) => () => void;
   requestLine: (category: TalkCategory) => Promise<string>;
+  getOwnPictures: () => Promise<OwnPicturesBySister>;
+  onOwnPicturesChanged: (listener: (pictures: OwnPicturesBySister) => void) => () => void;
+  pickOwnPicture: (sister: PictureSister, pose: PicturePose) => Promise<PickOwnPictureResult>;
+  removeOwnPicture: (sister: PictureSister, pose: PicturePose) => Promise<OwnPicturesBySister>;
+  clearSisterOwnPictures: (sister: PictureSister) => Promise<OwnPicturesBySister>;
 }

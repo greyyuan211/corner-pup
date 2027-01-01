@@ -28,6 +28,9 @@ import {
   HUD_PAUSE_BTN,
 } from '@corner-pup/art';
 import { BadmintonAudio } from './sound.js';
+import { OwnPictureCache } from '../own-picture-cache.js';
+
+const ownPictures = new OwnPictureCache();
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
@@ -362,6 +365,11 @@ function draw(timeSec: number): void {
   );
   const bigPalette = getBigSisterPalette(appState.settings.bigSisterLook);
 
+  const littlePlayer = game.players.find((p) => p.role === 'little');
+  const bigPlayer = game.players.find((p) => p.role === 'big');
+  const littlePose = littlePlayer && littlePlayer.happyT > 0 ? 'happy' : 'play';
+  const bigPose = bigPlayer && bigPlayer.happyT > 0 ? 'happy' : 'play';
+
   drawBadmintonScene(ctx, {
     state: game,
     littlePalette,
@@ -370,6 +378,10 @@ function draw(timeSec: number): void {
     focused,
     hoveredButton,
     showPauseMessage: false,
+    pictures: {
+      littleSister: ownPictures.getImage('little_sister', littlePose),
+      bigSister: ownPictures.getImage('big_sister', bigPose),
+    },
   });
 }
 
@@ -379,6 +391,10 @@ async function init(): Promise<void> {
 
   const loaded = await window.cornerPup.getState();
   applyAppState(loaded);
+  ownPictures.setPictures(await window.cornerPup.getOwnPictures());
+  window.cornerPup.onOwnPicturesChanged((next) => {
+    ownPictures.setPictures(next);
+  });
   startNewMatch(game, true);
   syncPauseUi();
   canvas.focus({ preventScroll: true });
