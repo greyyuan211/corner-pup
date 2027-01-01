@@ -238,3 +238,23 @@ body {
 .btn-quiet:hover {
   border-color: #d9cbb4;
 }
+
+.pause-tip {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--cocoa2);
+}
+
+.pause-tip[hidden] {
+  display: none;
+}
+
+html[data-game="tennis"] .pause-card {
+  width: min(620px, calc(100% - 24px));
+}
+
+html[data-game="tennis"] .pause-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

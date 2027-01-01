@@ -8,3 +8,4 @@ export * from './talk.js';
 export * from './state.js';
 export * from './badminton.js';
 export * from './keybindings.js';
+export * from './tennis.js';

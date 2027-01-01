@@ -1,10 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type {
   CornerPupSettings,
+  GameId,
   GamePrefs,
   KeybindingsState,
   PersistedState,
   TalkCategory,
+  TennisPrefs,
 } from '@corner-pup/core';
 import {
   IPC_CHANNELS,
@@ -30,6 +32,10 @@ const api: CornerPupBridge = {
     ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_UPDATE, patch) as Promise<PersistedState>,
   updateGamePrefs: (patch: Partial<GamePrefs>) =>
     ipcRenderer.invoke(IPC_CHANNELS.GAME_PREFS_UPDATE, patch) as Promise<PersistedState>,
+  updateTennisPrefs: (patch: Partial<TennisPrefs>) =>
+    ipcRenderer.invoke(IPC_CHANNELS.TENNIS_PREFS_UPDATE, patch) as Promise<PersistedState>,
+  setActiveGame: (game: GameId) =>
+    ipcRenderer.invoke(IPC_CHANNELS.ACTIVE_GAME_SET, game) as Promise<PersistedState>,
   recordGameResult: (payload: GameResultPayload) =>
     ipcRenderer.invoke(IPC_CHANNELS.GAME_RECORD_RESULT, payload) as Promise<PersistedState>,
   updateKeybindings: (next: KeybindingsState) =>
@@ -83,19 +89,19 @@ const api: CornerPupBridge = {
   openSettings: (section?: SettingsSection) => {
     ipcRenderer.send(IPC_CHANNELS.PET_OPEN_SETTINGS, section);
   },
-  openBadminton: () => {
-    ipcRenderer.send(IPC_CHANNELS.BADMINTON_OPEN);
+  openGame: (game?: GameId) => {
+    ipcRenderer.send(IPC_CHANNELS.GAME_OPEN, game);
   },
-  closeBadminton: () => {
-    ipcRenderer.send(IPC_CHANNELS.BADMINTON_CLOSE);
+  closeGame: () => {
+    ipcRenderer.send(IPC_CHANNELS.GAME_CLOSE);
   },
-  onBadmintonBlur: (listener) => {
+  onGameBlur: (listener) => {
     const handler = () => {
       listener();
     };
-    ipcRenderer.on(IPC_CHANNELS.BADMINTON_BLUR, handler);
+    ipcRenderer.on(IPC_CHANNELS.GAME_BLUR, handler);
     return () => {
-      ipcRenderer.off(IPC_CHANNELS.BADMINTON_BLUR, handler);
+      ipcRenderer.off(IPC_CHANNELS.GAME_BLUR, handler);
     };
   },
   requestLine: (category: TalkCategory) =>

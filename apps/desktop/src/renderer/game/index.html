@@ -3,16 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Corner Pup badminton</title>
+    <title>Corner Pup</title>
     <link rel="stylesheet" href="./game.css" />
   </head>
   <body>
-    <canvas
-      id="game-canvas"
-      tabindex="0"
-      aria-label="Badminton court. Your keys are listed when paused. Press Esc to pause."
-      data-i18n-aria="badminton.courtLabel"
-    ></canvas>
+    <canvas id="game-canvas" tabindex="0" aria-label="Court. Press Esc to pause."></canvas>
 
     <div id="pause-backdrop" class="pause-backdrop" hidden>
       <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
@@ -22,6 +17,18 @@
         </div>
 
         <div class="pause-options">
+          <div class="field">
+            <span class="flabel" data-i18n="game.label">Game</span>
+            <span class="seg" role="group" aria-label="Game" data-i18n-aria="game.label">
+              <button type="button" data-game="badminton" aria-pressed="false" data-i18n="game.badminton">
+                Badminton
+              </button>
+              <button type="button" data-game="tennis" aria-pressed="true" data-i18n="game.tennis">
+                Tennis
+              </button>
+            </span>
+          </div>
+
           <div class="field">
             <span class="flabel" data-i18n="badminton.players">Players</span>
             <span
@@ -69,7 +76,48 @@
             </span>
           </div>
 
-          <div class="field">
+          <div class="field" id="field-scoring" hidden>
+            <span class="flabel" data-i18n="tennis.scoring">Scoring</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="How points are counted"
+              data-i18n-aria="tennis.scoringLabel"
+            >
+              <button
+                type="button"
+                data-scoring="tennis"
+                aria-pressed="true"
+                data-i18n="tennis.scoringTennis"
+              >
+                Tennis
+              </button>
+              <button
+                type="button"
+                data-scoring="points"
+                aria-pressed="false"
+                data-i18n="tennis.scoringPoints"
+              >
+                Simple points
+              </button>
+            </span>
+          </div>
+
+          <div class="field" id="field-games" hidden>
+            <span class="flabel" data-i18n="tennis.gamesToWin">Games to win</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Games to win"
+              data-i18n-aria="tennis.gamesToWin"
+            >
+              <button type="button" data-games="1" aria-pressed="false">1</button>
+              <button type="button" data-games="3" aria-pressed="true">3</button>
+              <button type="button" data-games="6" aria-pressed="false">6</button>
+            </span>
+          </div>
+
+          <div class="field" id="field-race">
             <span class="flabel" data-i18n="badminton.raceTo">Race to</span>
             <span
               class="seg"
@@ -80,6 +128,15 @@
               <button type="button" data-race="7" aria-pressed="true">7</button>
               <button type="button" data-race="11" aria-pressed="false">11</button>
               <button type="button" data-race="21" aria-pressed="false">21</button>
+            </span>
+          </div>
+
+          <div class="field" id="field-surface" hidden>
+            <span class="flabel" data-i18n="tennis.surface">Surface</span>
+            <span class="seg" role="group" aria-label="Surface" data-i18n-aria="tennis.surface">
+              <button type="button" data-surface="grass" aria-pressed="true">Grass</button>
+              <button type="button" data-surface="clay" aria-pressed="false">Clay</button>
+              <button type="button" data-surface="hard" aria-pressed="false">Hard</button>
             </span>
           </div>
 
@@ -102,6 +159,7 @@
           aria-label="Keyboard controls"
           data-i18n-aria="badminton.keyboardControls"
         ></div>
+        <p id="pause-tip" class="pause-tip" hidden></p>
 
         <div class="pause-actions">
           <button type="button" id="btn-resume" class="btn-primary" data-i18n="badminton.resume">

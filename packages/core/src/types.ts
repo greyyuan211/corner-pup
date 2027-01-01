@@ -83,6 +83,26 @@ export interface GameStats {
   wins: number;
 }
 
+/** The two games that share the bottom-strip overlay. */
+export type GameId = 'badminton' | 'tennis';
+
+/** Real tennis counting (15, 30, 40, games) or a plain race to a score. */
+export type TennisScoring = 'tennis' | 'points';
+
+export type RaceToGames = 1 | 3 | 6;
+
+export type TennisSurface = 'grass' | 'clay' | 'hard';
+
+export interface TennisPrefs {
+  mode: GameMode;
+  cpuLevel: CpuLevel;
+  scoring: TennisScoring;
+  raceToGames: RaceToGames;
+  raceToPoints: RaceToPoints;
+  surface: TennisSurface;
+  youPlay: PlayAsSister;
+}
+
 export interface GamePrefs {
   mode: GameMode;
   cpuLevel: CpuLevel;
@@ -110,6 +130,10 @@ export interface PersistedState {
   stats: GameStats;
   gamePrefs: GamePrefs;
   keybindings: KeybindingsState;
+  /** The game Pip's Play button opens. */
+  activeGame: GameId;
+  tennisPrefs: TennisPrefs;
+  tennisStats: GameStats;
 }
 
 /**

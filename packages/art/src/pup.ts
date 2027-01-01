@@ -13,6 +13,8 @@ import {
 import { ell, heartPath, rr, sparkle } from './primitives.js';
 import type { SwingTrail } from './swing-pose.js';
 
+export type RacketStyle = 'badminton' | 'tennis';
+
 export type PupEyeMode = 'open' | 'wide' | 'happy' | 'closed';
 export type PupMouthMode = 'w' | 'open' | 'o' | 'flat' | 'frown';
 
@@ -35,6 +37,8 @@ export interface DrawPupOptions {
   squash?: number;
   tilt?: number;
   racket?: boolean;
+  /** A tennis racket has a wider head than a badminton one. */
+  racketStyle?: RacketStyle;
   racketAng?: number;
   /** Where the racket hand sits, relative to its resting place. */
   handDx?: number;
@@ -403,7 +407,12 @@ export function drawRacket(
   hy: number,
   ang: number,
   p: Pick<PupPalette, 'scarf2' | 'fur'>,
+  style: RacketStyle = 'badminton',
 ): void {
+  if (style === 'tennis') {
+    drawTennisRacket(c, hx, hy, ang, p);
+    return;
+  }
   c.save();
   c.translate(hx, hy);
   c.rotate(ang);
@@ -444,6 +453,68 @@ export function drawRacket(
 
   c.fillStyle = p.fur;
   ell(c, 0, 0, 6.5, 6);
+  c.fill();
+  c.restore();
+}
+
+/** A wider, rounder head on a longer handle, with a wrapped grip. */
+function drawTennisRacket(
+  c: CanvasRenderingContext2D,
+  hx: number,
+  hy: number,
+  ang: number,
+  p: Pick<PupPalette, 'scarf2' | 'fur'>,
+): void {
+  const rx = 15.5;
+  const ry = 18;
+  const cy = -46;
+  c.save();
+  c.translate(hx, hy);
+  c.rotate(ang);
+
+  c.strokeStyle = '#8A7766';
+  c.lineWidth = 3;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(0, 4);
+  c.lineTo(0, cy + ry - 2);
+  c.stroke();
+  c.strokeStyle = p.scarf2;
+  c.lineWidth = 4.4;
+  c.beginPath();
+  c.moveTo(0, 3);
+  c.lineTo(0, -15);
+  c.stroke();
+
+  c.save();
+  c.translate(0, cy);
+  ell(c, 0, 0, rx, ry);
+  c.fillStyle = 'rgba(255,255,255,0.55)';
+  c.fill();
+  c.save();
+  ell(c, 0, 0, rx, ry);
+  c.clip();
+  c.strokeStyle = 'rgba(70,60,60,0.36)';
+  c.lineWidth = 0.8;
+  for (let i = -16; i <= 16; i += 4.5) {
+    c.beginPath();
+    c.moveTo(i, -ry - 1);
+    c.lineTo(i, ry + 1);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(-rx - 1, i);
+    c.lineTo(rx + 1, i);
+    c.stroke();
+  }
+  c.restore();
+  ell(c, 0, 0, rx, ry);
+  c.strokeStyle = p.scarf2;
+  c.lineWidth = 3.4;
+  c.stroke();
+  c.restore();
+
+  c.fillStyle = p.fur;
+  ell(c, 0, -2, 6.5, 6);
   c.fill();
   c.restore();
 }
@@ -731,7 +802,7 @@ export function drawPup(c: CanvasRenderingContext2D, o: DrawPupOptions): void {
       drawSwingTrail(c, o.trail);
       c.restore();
     }
-    drawRacket(c, hx, hy, o.racketAng ?? 0.35, p);
+    drawRacket(c, hx, hy, o.racketAng ?? 0.35, p, o.racketStyle);
   } else {
     c.fillStyle = p.fur;
     ell(c, 21, -28 + bob, 7, 6);

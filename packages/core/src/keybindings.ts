@@ -9,16 +9,33 @@
  */
 import type { GameMode, KeybindingsState } from './types.js';
 
-export type KeyGame = 'badminton';
-export const KEY_GAMES: readonly KeyGame[] = ['badminton'];
+export type KeyGame = 'badminton' | 'tennis';
+export const KEY_GAMES: readonly KeyGame[] = ['badminton', 'tennis'];
 
 export type KeyPlayer = 0 | 1;
 
-/** Every action a key can fire. Tennis adds its own when it joins. */
-export type KeyAction = 'left' | 'right' | 'jump' | 'dive' | 'smash' | 'drop' | 'clear';
+/** Every action a key can fire. Badminton and tennis each use some of them. */
+export type KeyAction = 'left' | 'right' | 'jump' | 'dive' | 'smash' | 'drop' | 'clear' | 'hit';
 
-/** 'badminton:1p:0', 'badminton:2p:0' or 'badminton:2p:1'. */
-export type KeyGroupId = 'badminton:1p:0' | 'badminton:2p:0' | 'badminton:2p:1';
+export const ALL_KEY_ACTIONS: readonly KeyAction[] = [
+  'left',
+  'right',
+  'jump',
+  'dive',
+  'smash',
+  'drop',
+  'clear',
+  'hit',
+];
+
+/** A game, a mode and a player, such as 'badminton:2p:1' or 'tennis:1p:0'. */
+export type KeyGroupId =
+  | 'badminton:1p:0'
+  | 'badminton:2p:0'
+  | 'badminton:2p:1'
+  | 'tennis:1p:0'
+  | 'tennis:2p:0'
+  | 'tennis:2p:1';
 
 export interface KeyGroupSpec {
   id: KeyGroupId;
@@ -38,6 +55,8 @@ export const BADMINTON_KEY_ACTIONS: readonly KeyAction[] = [
   'drop',
   'clear',
 ];
+
+export const TENNIS_KEY_ACTIONS: readonly KeyAction[] = ['left', 'right', 'jump', 'hit', 'smash'];
 
 export const KEY_GROUPS: readonly KeyGroupSpec[] = [
   {
@@ -61,9 +80,32 @@ export const KEY_GROUPS: readonly KeyGroupSpec[] = [
     player: 1,
     actions: BADMINTON_KEY_ACTIONS,
   },
+  {
+    id: 'tennis:1p:0',
+    game: 'tennis',
+    mode: '1p',
+    player: 0,
+    actions: TENNIS_KEY_ACTIONS,
+  },
+  {
+    id: 'tennis:2p:0',
+    game: 'tennis',
+    mode: '2p',
+    player: 0,
+    actions: TENNIS_KEY_ACTIONS,
+  },
+  {
+    id: 'tennis:2p:1',
+    game: 'tennis',
+    mode: '2p',
+    player: 1,
+    actions: TENNIS_KEY_ACTIONS,
+  },
 ];
 
-export const STARTING_KEYS: Readonly<Record<KeyGroupId, Readonly<Record<KeyAction, string>>>> = {
+export const STARTING_KEYS: Readonly<
+  Record<KeyGroupId, Readonly<Partial<Record<KeyAction, string>>>>
+> = {
   'badminton:1p:0': {
     left: 'KeyA',
     right: 'KeyD',
@@ -91,19 +133,55 @@ export const STARTING_KEYS: Readonly<Record<KeyGroupId, Readonly<Record<KeyActio
     drop: 'KeyK',
     clear: 'KeyL',
   },
+  'tennis:1p:0': {
+    left: 'KeyA',
+    right: 'KeyD',
+    jump: 'KeyW',
+    hit: 'KeyV',
+    smash: 'KeyB',
+  },
+  'tennis:2p:0': {
+    left: 'KeyA',
+    right: 'KeyD',
+    jump: 'KeyW',
+    hit: 'KeyV',
+    smash: 'KeyB',
+  },
+  'tennis:2p:1': {
+    left: 'ArrowLeft',
+    right: 'ArrowRight',
+    jump: 'ArrowUp',
+    hit: 'KeyL',
+    smash: 'KeyK',
+  },
 };
+
+/** The starting key for an action in a group, or '' when the group has none. */
+export function startingKey(groupId: KeyGroupId, action: KeyAction): string {
+  return STARTING_KEYS[groupId][action] ?? '';
+}
 
 /**
  * Extra keys for a group, active only while that group is still on its
  * starting keys. In 1-player badminton the arrows work beside A, D, W and S, as
- * they did before keys could be changed.
+ * they did before keys could be changed. In 1-player tennis the arrows and the
+ * L, K and J keys work beside A, D, W, V and B.
  */
-const ALTERNATE_KEYS: Readonly<Partial<Record<KeyGroupId, Readonly<Partial<Record<KeyAction, string>>>>>> = {
+const ALTERNATE_KEYS: Readonly<
+  Partial<Record<KeyGroupId, Readonly<Partial<Record<KeyAction, readonly string[]>>>>>
+> = {
   'badminton:1p:0': {
-    left: 'ArrowLeft',
-    right: 'ArrowRight',
-    jump: 'ArrowUp',
-    dive: 'ArrowDown',
+    left: ['ArrowLeft'],
+    right: ['ArrowRight'],
+    jump: ['ArrowUp'],
+    dive: ['ArrowDown'],
+  },
+  'tennis:1p:0': {
+    left: ['ArrowLeft'],
+    right: ['ArrowRight'],
+    jump: ['ArrowUp'],
+    hit: ['KeyL'],
+    smash: ['KeyK', 'KeyJ'],
   },
 };
 
@@ -201,7 +279,9 @@ export function isBindableKeyCode(code: unknown): code is string {
 // ---- Building, checking and saving the bindings ----------------------------
 
 function startingGroup(spec: KeyGroupSpec): Record<string, string> {
-  return { ...STARTING_KEYS[spec.id] };
+  const out: Record<string, string> = {};
+  for (const action of spec.actions) out[action] = startingKey(spec.id, action);
+  return out;
 }
 
 export function createDefaultKeybindings(): KeybindingsState {
@@ -274,7 +354,7 @@ export function resetKeyGroup(state: KeybindingsState, groupId: KeyGroupId): Key
   if (!spec) return state;
   let next = state;
   for (const action of spec.actions) {
-    next = bindKey(next, groupId, action, STARTING_KEYS[groupId][action]).state;
+    next = bindKey(next, groupId, action, startingKey(groupId, action)).state;
   }
   return next;
 }
@@ -282,7 +362,7 @@ export function resetKeyGroup(state: KeybindingsState, groupId: KeyGroupId): Key
 export function isGroupAtStart(state: KeybindingsState, groupId: KeyGroupId): boolean {
   const spec = keyGroupSpec(groupId);
   if (!spec) return true;
-  return spec.actions.every((a) => state[groupId]?.[a] === STARTING_KEYS[groupId][a]);
+  return spec.actions.every((a) => state[groupId]?.[a] === startingKey(groupId, a));
 }
 
 /**
@@ -368,7 +448,7 @@ export function resolveKeyCode(
     const alternates = ALTERNATE_KEYS[spec.id];
     if (!alternates) continue;
     for (const action of spec.actions) {
-      if (alternates[action] === code) {
+      if (alternates[action]?.includes(code)) {
         return { type: 'action', player: spec.player, action };
       }
     }
@@ -454,9 +534,13 @@ export function buildKeyLabels(
 ): KeyLabels {
   const players: Array<Record<KeyAction, string>> = [];
   for (const spec of keyGroupsFor(game, mode)) {
-    const labels = {} as Record<KeyAction, string>;
+    // An action the game does not use has an empty label.
+    const labels = Object.fromEntries(ALL_KEY_ACTIONS.map((a) => [a, ''])) as Record<
+      KeyAction,
+      string
+    >;
     for (const action of spec.actions) {
-      const code = state[spec.id]?.[action] ?? STARTING_KEYS[spec.id][action];
+      const code = state[spec.id]?.[action] ?? startingKey(spec.id, action);
       labels[action] = keyLabel(code, layout);
     }
     players[spec.player] = labels;

@@ -296,7 +296,7 @@ canvas.addEventListener('pointerdown', (e) => {
     } else {
       touchPet();
       pet.bubble = null;
-      window.cornerPup.openBadminton();
+      window.cornerPup.openGame();
     }
     return;
   }

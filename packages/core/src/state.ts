@@ -2,6 +2,7 @@ import {
   BIG_SISTER_LOOK_IDS,
   createDefaultState,
   DEFAULT_GAME_PREFS,
+  DEFAULT_TENNIS_PREFS,
   DEFAULT_SETTINGS,
   LITTLE_SISTER_DESIGNS,
   LITTLE_SISTER_LOOK_IDS,
@@ -15,15 +16,21 @@ import type {
   Corner,
   CornerPupSettings,
   CpuLevel,
+  GameId,
   GameMode,
+  GameStats,
   Language,
   LittleSisterColorOverrides,
   LittleSisterColors,
   LittleSisterLook,
   PersistedState,
   PlayAsSister,
+  RaceToGames,
   RaceToPoints,
   TalkPace,
+  TennisPrefs,
+  TennisScoring,
+  TennisSurface,
 } from './types.js';
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -68,6 +75,22 @@ export function isCpuLevel(value: unknown): value is CpuLevel {
 
 export function isRaceToPoints(value: unknown): value is RaceToPoints {
   return value === 7 || value === 11 || value === 21;
+}
+
+export function isGameId(value: unknown): value is GameId {
+  return value === 'badminton' || value === 'tennis';
+}
+
+export function isTennisScoring(value: unknown): value is TennisScoring {
+  return value === 'tennis' || value === 'points';
+}
+
+export function isRaceToGames(value: unknown): value is RaceToGames {
+  return value === 1 || value === 3 || value === 6;
+}
+
+export function isTennisSurface(value: unknown): value is TennisSurface {
+  return value === 'grass' || value === 'clay' || value === 'hard';
 }
 
 export function isPlayAsSister(value: unknown): value is PlayAsSister {
@@ -121,6 +144,41 @@ function hydrateBigSisterName(rawName: unknown, rawLook: unknown): string {
   const name = sanitizeName(rawName, DEFAULT_SETTINGS.bigSisterName);
   const retired = rawLook === RETIRED_BIG_SISTER.look && name === RETIRED_BIG_SISTER.name;
   return retired ? DEFAULT_SETTINGS.bigSisterName : name;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function hydrateStats(raw: Record<string, unknown>): GameStats {
+  const count = (v: unknown): number =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+  return { bestRally: count(raw['bestRally']), wins: count(raw['wins']) };
+}
+
+/**
+ * Tennis preferences from whatever was saved. A state saved before tennis
+ * existed has none, so it gets the starting picks.
+ */
+export function hydrateTennisPrefs(raw: unknown): TennisPrefs {
+  const rec = asRecord(raw);
+  const d = DEFAULT_TENNIS_PREFS;
+  return {
+    mode: isGameMode(rec['mode']) ? rec['mode'] : d.mode,
+    cpuLevel: isCpuLevel(rec['cpuLevel']) ? rec['cpuLevel'] : d.cpuLevel,
+    scoring: isTennisScoring(rec['scoring']) ? rec['scoring'] : d.scoring,
+    raceToGames: isRaceToGames(rec['raceToGames']) ? rec['raceToGames'] : d.raceToGames,
+    raceToPoints: isRaceToPoints(rec['raceToPoints']) ? rec['raceToPoints'] : d.raceToPoints,
+    surface: isTennisSurface(rec['surface']) ? rec['surface'] : d.surface,
+    youPlay: isPlayAsSister(rec['youPlay']) ? rec['youPlay'] : d.youPlay,
+  };
+}
+
+/** Applies a change to the saved tennis picks, keeping only valid values. */
+export function mergeTennisPrefs(prev: TennisPrefs, patch: Partial<TennisPrefs>): TennisPrefs {
+  return hydrateTennisPrefs({ ...prev, ...patch });
 }
 
 /**
@@ -241,5 +299,10 @@ export function hydratePersistedState(
     stats: { bestRally, wins },
     gamePrefs,
     keybindings: sanitizeKeybindings(root['keybindings']),
+    // A player who saved a state before tennis existed keeps badminton as the
+    // game Play opens. Only a first launch starts on the default game.
+    activeGame: isGameId(root['activeGame']) ? root['activeGame'] : ('badminton' as const),
+    tennisPrefs: hydrateTennisPrefs(root['tennisPrefs']),
+    tennisStats: hydrateStats(asRecord(root['tennisStats'])),
   };
 }

@@ -300,13 +300,116 @@
         </div>
       </section>
 
+      <section class="group">
+        <h2 class="heading" data-i18n="settings.tennis">Tennis</h2>
+        <div class="desktop-row">
+          <div class="field">
+            <span class="flabel-auto" data-i18n="badminton.players">Players</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Number of players"
+              data-i18n-aria="badminton.playerCount"
+            >
+              <button type="button" data-tmode="1p" aria-pressed="false" data-i18n="badminton.onePlayer">
+                1 Player
+              </button>
+              <button type="button" data-tmode="2p" aria-pressed="true" data-i18n="badminton.twoPlayers">
+                2 Players
+              </button>
+            </span>
+          </div>
+
+          <div class="field" id="settings-tfield-cpu">
+            <span class="flabel-auto" data-i18n="badminton.computer">Computer</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Computer level"
+              data-i18n-aria="badminton.computerLevel"
+            >
+              <button type="button" data-tcpu="easy" aria-pressed="false" data-i18n="cpuLevels.easy">
+                Easy
+              </button>
+              <button type="button" data-tcpu="normal" aria-pressed="true" data-i18n="cpuLevels.normal">
+                Normal
+              </button>
+              <button type="button" data-tcpu="hard" aria-pressed="false" data-i18n="cpuLevels.hard">
+                Hard
+              </button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel-auto" data-i18n="tennis.scoring">Scoring</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="How points are counted"
+              data-i18n-aria="tennis.scoringLabel"
+            >
+              <button type="button" data-tscoring="tennis" aria-pressed="true" data-i18n="tennis.scoringTennis">
+                Tennis
+              </button>
+              <button type="button" data-tscoring="points" aria-pressed="false" data-i18n="tennis.scoringPoints">
+                Simple points
+              </button>
+            </span>
+          </div>
+
+          <div class="field" id="settings-tfield-games">
+            <span class="flabel-auto" data-i18n="tennis.gamesToWin">Games to win</span>
+            <span class="seg" role="group" aria-label="Games to win" data-i18n-aria="tennis.gamesToWin">
+              <button type="button" data-tgames="1" aria-pressed="false">1</button>
+              <button type="button" data-tgames="3" aria-pressed="true">3</button>
+              <button type="button" data-tgames="6" aria-pressed="false">6</button>
+            </span>
+          </div>
+
+          <div class="field" id="settings-tfield-race">
+            <span class="flabel-auto" data-i18n="badminton.raceTo">Race to</span>
+            <span class="seg" role="group" aria-label="Points to win" data-i18n-aria="badminton.pointsToWin">
+              <button type="button" data-trace="7" aria-pressed="true">7</button>
+              <button type="button" data-trace="11" aria-pressed="false">11</button>
+              <button type="button" data-trace="21" aria-pressed="false">21</button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel-auto" data-i18n="tennis.surface">Surface</span>
+            <span class="seg" role="group" aria-label="Surface" data-i18n-aria="tennis.surface">
+              <button type="button" data-tsurface="grass" aria-pressed="true">Grass</button>
+              <button type="button" data-tsurface="clay" aria-pressed="false">Clay</button>
+              <button type="button" data-tsurface="hard" aria-pressed="false">Hard</button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel-auto" id="settings-tplay-as-label">Left pup</span>
+            <span class="seg" role="group" aria-label="Your pup" data-i18n-aria="badminton.yourPup">
+              <button type="button" data-tplay-as="little_sister" id="settings-tplay-little" aria-pressed="true">
+                Pip
+              </button>
+              <button type="button" data-tplay-as="big_sister" id="settings-tplay-big" aria-pressed="false">
+                Taro
+              </button>
+            </span>
+          </div>
+        </div>
+      </section>
+
       <section class="group" id="controls" aria-labelledby="controls-heading">
         <h2 class="heading" id="controls-heading" data-i18n="controls.heading">Controls</h2>
         <div class="desktop-row">
           <div class="field">
             <span class="flabel-auto" data-i18n="controls.game">Game</span>
             <span class="seg" role="group" aria-label="Game" data-i18n-aria="controls.game">
-              <button type="button" aria-pressed="true" data-i18n="settings.badminton">Badminton</button>
+              <button type="button" data-controls-game="badminton" aria-pressed="false" data-i18n="settings.badminton">
+                Badminton
+              </button>
+              <button type="button" data-controls-game="tennis" aria-pressed="true" data-i18n="settings.tennis">
+                Tennis
+              </button>
             </span>
           </div>
           <div class="field">

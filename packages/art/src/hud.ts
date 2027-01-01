@@ -64,9 +64,42 @@ export interface ScoreboardPillOptions {
   left: ScoreboardSide;
   right: ScoreboardSide;
   colors: ScorePillColors;
+  /** Which side serves, shown as a small yellow ball by the name. */
+  serving?: 'left' | 'right' | null;
   /** The small word above the middle number, such as "Race to". */
   centerLabel: string;
   centerValue: string;
+}
+
+/** The small yellow ball that marks who serves. */
+export function drawServeDot(c: CanvasRenderingContext2D, x: number, y: number): void {
+  c.save();
+  c.fillStyle = '#E3D94A';
+  ell(c, x, y, 4.6, 4.6);
+  c.fill();
+  c.strokeStyle = '#9C9A2C';
+  c.lineWidth = 0.9;
+  ell(c, x, y, 4.6, 4.6);
+  c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.85)';
+  c.lineWidth = 0.9;
+  c.beginPath();
+  c.arc(x - 3.6, y, 3.6, -0.9, 0.9);
+  c.stroke();
+  c.restore();
+}
+
+/** Draws the serve dot just past a line of name text that starts or ends at `edge`. */
+function drawServeDotBesideName(
+  c: CanvasRenderingContext2D,
+  name: string,
+  edge: number,
+  align: 'left' | 'right',
+  y: number,
+): void {
+  c.font = `700 13px ${UI_FONT}`;
+  const width = c.measureText(name).width;
+  drawServeDot(c, align === 'left' ? edge + width + 10 : edge - width - 10, y);
 }
 
 /** The cream pill at the top middle: both pups, their names and their scores. */
@@ -98,6 +131,11 @@ export function drawScoreboardPill(c: CanvasRenderingContext2D, o: ScoreboardPil
   c.fillText(fitText(o.left.name, 11), cx - w / 2 + 46, y + 17);
   c.textAlign = 'right';
   c.fillText(fitText(o.right.name, 11), cx + w / 2 - 46, y + 17);
+  if (o.serving === 'left') {
+    drawServeDotBesideName(c, fitText(o.left.name, 11), cx - w / 2 + 46, 'left', y + 17);
+  } else if (o.serving === 'right') {
+    drawServeDotBesideName(c, fitText(o.right.name, 11), cx + w / 2 - 46, 'right', y + 17);
+  }
 
   c.fillStyle = '#7A6A5E';
   c.font = `600 11px ${UI_FONT}`;
@@ -119,6 +157,105 @@ export function drawScoreboardPill(c: CanvasRenderingContext2D, o: ScoreboardPil
   c.fillText(o.left.score, cx - 52, y + 24);
   c.fillStyle = o.colors.rightInk;
   c.fillText(o.right.score, cx + 52, y + 24);
+
+  c.fillStyle = '#7A6A5E';
+  c.font = `600 10.5px ${UI_FONT}`;
+  c.fillText(o.centerLabel, cx, y + 16);
+  c.fillStyle = '#4A3B32';
+  c.font = `800 15px ${UI_FONT}`;
+  c.fillText(o.centerValue, cx, y + 32);
+}
+
+export interface TennisScoreboardSide {
+  name: string;
+  caption: string;
+  /** Games won, in the colored pill. */
+  games: string;
+  /** The game score: 0, 15, 30, 40 or AD, in the cream pill. */
+  points: string;
+  palette: PupPalette;
+}
+
+export interface TennisScoreboardPillOptions {
+  left: TennisScoreboardSide;
+  right: TennisScoreboardSide;
+  colors: ScorePillColors;
+  serving: 'left' | 'right' | null;
+  centerLabel: string;
+  centerValue: string;
+}
+
+/**
+ * The scoreboard for tennis scoring: a colored pill of games and a cream pill of
+ * points beside each name, with a yellow ball by whoever serves.
+ */
+export function drawTennisScoreboardPill(
+  c: CanvasRenderingContext2D,
+  o: TennisScoreboardPillOptions,
+): void {
+  const cx = COURT_WIDTH / 2;
+  const y = 10;
+  const w = 540;
+  const h = 46;
+
+  c.save();
+  pillShadow(c, 8);
+  c.fillStyle = 'rgba(255,253,248,0.97)';
+  rr(c, cx - w / 2, y, w, h, 23);
+  c.fill();
+  c.restore();
+  c.strokeStyle = '#EADFCC';
+  c.lineWidth = 1;
+  rr(c, cx - w / 2, y, w, h, 23);
+  c.stroke();
+
+  drawHeadIcon(c, cx - w / 2 + 25, y + h / 2 + 1, 13, o.left.palette);
+  drawHeadIcon(c, cx + w / 2 - 25, y + h / 2 + 1, 13, o.right.palette);
+
+  c.textBaseline = 'middle';
+  c.fillStyle = '#4A3B32';
+  c.font = `700 13px ${UI_FONT}`;
+  c.textAlign = 'left';
+  c.fillText(fitText(o.left.name, 11), cx - w / 2 + 46, y + 17);
+  c.textAlign = 'right';
+  c.fillText(fitText(o.right.name, 11), cx + w / 2 - 46, y + 17);
+  if (o.serving === 'left') {
+    drawServeDotBesideName(c, fitText(o.left.name, 11), cx - w / 2 + 46, 'left', y + 17);
+  } else if (o.serving === 'right') {
+    drawServeDotBesideName(c, fitText(o.right.name, 11), cx + w / 2 - 46, 'right', y + 17);
+  }
+
+  c.fillStyle = '#7A6A5E';
+  c.font = `600 11px ${UI_FONT}`;
+  c.textAlign = 'left';
+  c.fillText(o.left.caption, cx - w / 2 + 46, y + 32);
+  c.textAlign = 'right';
+  c.fillText(o.right.caption, cx + w / 2 - 46, y + 32);
+
+  const py = y + 7;
+  const ph = 32;
+  // Games (colored) sit outside, points (cream) beside the middle.
+  const slots = [
+    { x: cx - 122, w: 44, kind: 'games', side: o.left, fill: o.colors.left, ink: o.colors.leftInk },
+    { x: cx - 72, w: 48, kind: 'points', side: o.left, fill: '#FFF8EC', ink: '#4A3B32' },
+    { x: cx + 24, w: 48, kind: 'points', side: o.right, fill: '#FFF8EC', ink: '#4A3B32' },
+    { x: cx + 78, w: 44, kind: 'games', side: o.right, fill: o.colors.right, ink: o.colors.rightInk },
+  ] as const;
+  c.textAlign = 'center';
+  for (const slot of slots) {
+    c.fillStyle = slot.fill;
+    rr(c, slot.x, py, slot.w, ph, 10);
+    c.fill();
+    if (slot.kind === 'points') {
+      c.strokeStyle = '#EADFCC';
+      c.lineWidth = 1;
+      rr(c, slot.x, py, slot.w, ph, 10);
+      c.stroke();
+    }
+    c.fillStyle = slot.ink;
+    c.font = `800 ${slot.kind === 'games' ? 20 : 17}px ${UI_FONT}`;
+    c.fillText(slot.kind === 'games' ? slot.side.games : slot.side.points, slot.x + slot.w / 2, y + 24);
+  }
 
   c.fillStyle = '#7A6A5E';
   c.font = `600 10.5px ${UI_FONT}`;

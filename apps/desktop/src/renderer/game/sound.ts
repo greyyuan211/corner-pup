@@ -1,6 +1,7 @@
-import type { ShotKind } from '@corner-pup/core';
+import type { ShotKind, TennisShotKind } from '@corner-pup/core';
 
-export class BadmintonAudio {
+/** The synthesized sounds for both games, made with the Web Audio API. */
+export class GameAudio {
   private ctx: AudioContext | null = null;
   private muted = false;
 
@@ -61,6 +62,28 @@ export class BadmintonAudio {
     } else {
       this.tone(520, 240, 0.065, 0.06, 'triangle');
     }
+  }
+
+  /** The pock of a racket on a tennis ball. */
+  playTennisHit(kind: TennisShotKind): void {
+    if (kind === 'smash' || kind === 'drive' || kind === 'serve smash') {
+      this.tone(480, 130, 0.09, 0.085, 'sawtooth');
+      this.tone(240, 110, 0.07, 0.05, 'triangle');
+    } else if (kind === 'lob') {
+      this.tone(300, 210, 0.07, 0.045, 'sine');
+    } else {
+      this.tone(380, 170, 0.07, 0.065, 'triangle');
+    }
+  }
+
+  /** The ball landing on the court. */
+  playBounce(): void {
+    this.tone(150, 70, 0.08, 0.05, 'sine');
+  }
+
+  /** The ball clipping the top of the net and dropping over. */
+  playCord(): void {
+    this.tone(620, 520, 0.05, 0.035, 'triangle');
   }
 
   playNet(): void {
