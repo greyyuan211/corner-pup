@@ -27,10 +27,12 @@ interface SmokeResult {
     corner: string;
   };
   gamePrefs: {
+    mode: string;
     cpuLevel: string;
     raceToPoints: number;
     youPlay: string;
   };
+  keybindings: Record<string, Record<string, string>>;
   badminton: {
     bounds: { x: number; y: number; width: number; height: number };
     alwaysOnTop: boolean;
@@ -88,9 +90,23 @@ describe('Electron corner window launch check (BIB-6 spec)', () => {
       expect(result.settings.littleSisterName).toBe('Pip');
       expect(result.settings.littleSisterLook).toBe('rosebud');
       expect(result.settings.corner).toBe('right');
+      // A first launch starts on the BIB-25 preview picks: 2 players, Normal, race to 7.
+      expect(result.gamePrefs.mode).toBe('2p');
       expect(result.gamePrefs.cpuLevel).toBe('normal');
       expect(result.gamePrefs.raceToPoints).toBe(7);
       expect(result.gamePrefs.youPlay).toBe('little_sister');
+      // Keys start as planned: 1 player A/D W S J K L, 2 players C V B and the arrows.
+      expect(result.keybindings['badminton:1p:0']).toMatchObject({
+        left: 'KeyA',
+        smash: 'KeyJ',
+        drop: 'KeyK',
+        clear: 'KeyL',
+      });
+      expect(result.keybindings['badminton:2p:0']).toMatchObject({ clear: 'KeyC', smash: 'KeyB' });
+      expect(result.keybindings['badminton:2p:1']).toMatchObject({
+        left: 'ArrowLeft',
+        smash: 'KeyJ',
+      });
 
       expect(result.badminton).not.toBeNull();
       const expectedOverlayHeight = Math.round(result.workArea.height * 0.45);

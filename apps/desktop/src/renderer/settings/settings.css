@@ -265,3 +265,97 @@ body {
   gap: 10px 16px;
   align-items: center;
 }
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cocoa2);
+}
+
+.kgroups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.kgroup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cocoa);
+}
+
+.kgrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.kcell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cocoa2);
+}
+
+.kcap {
+  font: inherit;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cocoa);
+  min-width: 52px;
+  padding: 5px 8px;
+  background: #ffffff;
+  border: 1px solid #d9cbb4;
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.kcap:hover {
+  border-color: var(--mint);
+}
+
+.kcap:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.kcap[data-listening="true"] {
+  border-style: dashed;
+  border-color: var(--mint);
+  background: #e3f4ec;
+  color: #2f7f66;
+  font-family: inherit;
+  font-size: 11.5px;
+}
+
+.knote {
+  min-height: 18px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f7f66;
+}
+
+.field[hidden] {
+  display: none;
+}

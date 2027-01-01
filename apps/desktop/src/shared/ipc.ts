@@ -2,6 +2,7 @@ import type {
   Corner,
   CornerPupSettings,
   GamePrefs,
+  KeybindingsState,
   PersistedState,
   TalkCategory,
 } from '@corner-pup/core';
@@ -12,6 +13,8 @@ export const IPC_CHANNELS = {
   SETTINGS_UPDATE: 'corner-pup:settings-update',
   GAME_PREFS_UPDATE: 'corner-pup:game-prefs-update',
   GAME_RECORD_RESULT: 'corner-pup:game-record-result',
+  KEYBINDINGS_UPDATE: 'corner-pup:keybindings-update',
+  SETTINGS_SECTION: 'corner-pup:settings-section',
   NEEDS_PET: 'corner-pup:needs-pet',
   NEEDS_FEED_COMPLETE: 'corner-pup:needs-feed-complete',
   PET_SET_IGNORE_MOUSE: 'corner-pup:pet-set-ignore-mouse',
@@ -42,6 +45,9 @@ export type PetCommandEvent =
   | { type: 'talk'; text: string }
   | { type: 'wake' };
 
+/** A part of the settings window the game can open straight to. */
+export type SettingsSection = 'controls';
+
 export interface GameResultPayload {
   bestRally: number;
   wonMatch?: boolean;
@@ -53,6 +59,8 @@ export interface CornerPupBridge {
   updateSettings: (patch: Partial<CornerPupSettings>) => Promise<PersistedState>;
   updateGamePrefs: (patch: Partial<GamePrefs>) => Promise<PersistedState>;
   recordGameResult: (payload: GameResultPayload) => Promise<PersistedState>;
+  updateKeybindings: (next: KeybindingsState) => Promise<PersistedState>;
+  onSettingsSection: (listener: (section: SettingsSection) => void) => () => void;
   pet: (amount: number) => Promise<PersistedState>;
   feedComplete: () => Promise<PersistedState>;
   setIgnoreMouse: (ignore: boolean) => void;
@@ -62,7 +70,7 @@ export interface CornerPupBridge {
   onPetMotion: (listener: (event: PetMotionEvent) => void) => () => void;
   onPetCommand: (listener: (event: PetCommandEvent) => void) => () => void;
   updateTrayIcon: (dataUrl: string) => void;
-  openSettings: () => void;
+  openSettings: (section?: SettingsSection) => void;
   openBadminton: () => void;
   closeBadminton: () => void;
   onBadmintonBlur: (listener: () => void) => () => void;

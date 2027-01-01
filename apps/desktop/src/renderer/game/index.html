@@ -10,7 +10,7 @@
     <canvas
       id="game-canvas"
       tabindex="0"
-      aria-label="Badminton court. Use A and D to move, W to jump, S to dive, J to smash, K to drop, L to clear, P or Esc to pause."
+      aria-label="Badminton court. Your keys are listed when paused. Press Esc to pause."
       data-i18n-aria="badminton.courtLabel"
     ></canvas>
 
@@ -23,6 +23,33 @@
 
         <div class="pause-options">
           <div class="field">
+            <span class="flabel" data-i18n="badminton.players">Players</span>
+            <span
+              class="seg"
+              role="group"
+              aria-label="Number of players"
+              data-i18n-aria="badminton.playerCount"
+            >
+              <button
+                type="button"
+                data-mode="1p"
+                aria-pressed="false"
+                data-i18n="badminton.onePlayer"
+              >
+                1 Player
+              </button>
+              <button
+                type="button"
+                data-mode="2p"
+                aria-pressed="true"
+                data-i18n="badminton.twoPlayers"
+              >
+                2 Players
+              </button>
+            </span>
+          </div>
+
+          <div class="field" id="field-cpu">
             <span class="flabel" data-i18n="badminton.computer">Computer</span>
             <span
               class="seg"
@@ -57,7 +84,7 @@
           </div>
 
           <div class="field">
-            <span class="flabel" data-i18n="badminton.youPlay">You play</span>
+            <span class="flabel" id="play-as-label">Left pup</span>
             <span class="seg" role="group" aria-label="Your pup" data-i18n-aria="badminton.yourPup">
               <button type="button" data-play-as="little_sister" id="play-as-little" aria-pressed="true">
                 Pip
@@ -70,17 +97,11 @@
         </div>
 
         <div
+          id="pause-keys"
           class="pause-keys"
           aria-label="Keyboard controls"
           data-i18n-aria="badminton.keyboardControls"
-        >
-          <span><kbd>A</kbd> <kbd>D</kbd> <span data-i18n="badminton.keys.move">Move</span></span>
-          <span><kbd>W</kbd> <span data-i18n="badminton.keys.jump">Jump</span></span>
-          <span><kbd>S</kbd> <span data-i18n="badminton.keys.dive">Dive</span></span>
-          <span><kbd>J</kbd> <span data-i18n="badminton.keys.smash">Smash</span></span>
-          <span><kbd>K</kbd> <span data-i18n="badminton.keys.drop">Drop</span></span>
-          <span><kbd>L</kbd> <span data-i18n="badminton.keys.clear">Clear</span></span>
-        </div>
+        ></div>
 
         <div class="pause-actions">
           <button type="button" id="btn-resume" class="btn-primary" data-i18n="badminton.resume">
@@ -88,6 +109,9 @@
           </button>
           <button type="button" id="btn-restart" class="btn-quiet" data-i18n="badminton.newMatch">
             New match
+          </button>
+          <button type="button" id="btn-keys" class="btn-quiet" data-i18n="badminton.changeKeys">
+            Change keys
           </button>
           <button type="button" id="btn-close" class="btn-quiet" data-i18n="badminton.close">
             Close

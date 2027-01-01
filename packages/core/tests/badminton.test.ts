@@ -32,6 +32,7 @@ function makePrng(seed: number): () => number {
 }
 
 const DEFAULT_CONFIG: BadmintonConfig = {
+  mode: '1p',
   cpuLevel: 'normal',
   raceToPoints: 7,
   youPlay: 'little_sister',
@@ -192,6 +193,7 @@ describe('badminton scoring, rules, and computer player', () => {
         type: 'match_over',
         winner: 0,
         humanWon: true,
+        mode: '1p',
         score: [target, target - 1],
         bestRally: target + 1,
       });

@@ -1,3 +1,4 @@
+import type { KeyAction } from './keybindings.js';
 import type {
   BigSisterLook,
   CpuLevel,
@@ -125,23 +126,57 @@ export interface BadmintonStrings {
   hudRaceTo: string;
   hudRally: (count: number) => string;
   hudBest: (count: number) => string;
-  pausedHint: string;
+  pausedHint: (key: string) => string;
   matchWon: (name: string, high: number, low: number) => string;
-  playAgainHint: string;
+  playAgainHint: (key: string) => string;
   scores: (name: string) => string;
   reasonOut: string;
   reasonNet: string;
   letsPlay: string;
-  pressToServe: string;
-  clickThenServe: string;
-  firstServeHint: string;
-  serveHint: string;
+  pressToServe: (key: string) => string;
+  clickThenServe: (key: string) => string;
+  firstServeHint: (left: string, right: string, drop: string, smash: string) => string;
+  serveHint: (clear: string, drop: string, smash: string) => string;
+  players: string;
+  playerCount: string;
+  onePlayer: string;
+  twoPlayers: string;
+  leftPup: string;
+  changeKeys: string;
+  hudPlayer1: string;
+  hudPlayer2: string;
+  /** Big line when a person serves in 2 players: "Player 2: press J to serve". */
+  playerToServe: (player: string, key: string) => string;
+  /** Small line under it, naming the three serve keys. */
+  twoPlayerServeHint: (clear: string, drop: string, smash: string) => string;
+}
+
+export interface ControlsStrings {
+  heading: string;
+  hint: string;
+  game: string;
+  players: string;
+  onePlayer: string;
+  twoPlayers: string;
+  player1: string;
+  player2: string;
+  reset: string;
+  listening: string;
+  cancelled: string;
+  actions: Record<KeyAction, string>;
+  bound: (action: string, key: string) => string;
+  swapped: (action: string, key: string, other: string, otherKey: string) => string;
+  reservedKey: string;
+  unknownKey: string;
+  resetDone: string;
+  pauseNote: (key: string) => string;
 }
 
 export interface UiStrings {
   settings: SettingsStrings;
   tray: TrayStrings;
   badminton: BadmintonStrings;
+  controls: ControlsStrings;
   talkPaces: Record<TalkPace, string>;
   cpuLevels: Record<CpuLevel, string>;
   littleSisterLooks: Record<LittleSisterLook, string>;
@@ -196,8 +231,7 @@ const EN: UiStrings = {
   },
   badminton: {
     windowTitle: 'Corner Pup badminton',
-    courtLabel:
-      'Badminton court. Use A and D to move, W to jump, S to dive, J to smash, K to drop, L to clear, P or Esc to pause.',
+    courtLabel: 'Badminton court. Your keys are listed when paused. Press Esc to pause.',
     computer: 'Computer',
     computerLevel: 'Computer level',
     raceTo: 'Race to',
@@ -223,17 +257,58 @@ const EN: UiStrings = {
     hudRaceTo: 'Race to',
     hudRally: (count) => `Rally ${count}`,
     hudBest: (count) => `Best ${count}`,
-    pausedHint: 'Press P or click the court to go on',
+    pausedHint: (key) => `Press ${key} or click the court to go on`,
     matchWon: (name, high, low) => `${name} wins ${high} to ${low}`,
-    playAgainHint: 'Press L to play again',
+    playAgainHint: (key) => `Press ${key} to play again`,
     scores: (name) => `${name} scores`,
     reasonOut: 'Out',
     reasonNet: 'Into the net',
     letsPlay: "Let's play",
-    pressToServe: 'Press L to serve',
-    clickThenServe: 'Click the court, then press L to serve',
-    firstServeHint: 'K serves short, J serves a drive. A and D move.',
-    serveHint: 'Your serve: L high, K short, J drive',
+    pressToServe: (key) => `Press ${key} to serve`,
+    clickThenServe: (key) => `Click the court, then press ${key} to serve`,
+    firstServeHint: (left, right, drop, smash) =>
+      `${drop} serves short, ${smash} serves a drive. ${left} and ${right} move.`,
+    serveHint: (clear, drop, smash) => `Your serve: ${clear} high, ${drop} short, ${smash} drive`,
+    players: 'Players',
+    playerCount: 'Number of players',
+    onePlayer: '1 Player',
+    twoPlayers: '2 Players',
+    leftPup: 'Left pup',
+    changeKeys: 'Change keys',
+    hudPlayer1: 'Player 1',
+    hudPlayer2: 'Player 2',
+    playerToServe: (player, key) => `${player}: press ${key} to serve`,
+    twoPlayerServeHint: (clear, drop, smash) =>
+      `Serve: ${clear} high, ${drop} short, ${smash} drive`,
+  },
+  controls: {
+    heading: 'Controls',
+    hint: 'Click a key, then press the key you want. Esc cancels.',
+    game: 'Game',
+    players: 'Players',
+    onePlayer: '1 Player',
+    twoPlayers: '2 Players',
+    player1: 'Player 1',
+    player2: 'Player 2',
+    reset: 'Reset keys',
+    listening: 'Press a key',
+    cancelled: 'Cancelled. The key is unchanged.',
+    actions: {
+      left: 'Left',
+      right: 'Right',
+      jump: 'Jump',
+      dive: 'Dive',
+      smash: 'Smash',
+      drop: 'Drop',
+      clear: 'Clear',
+    },
+    bound: (action, key) => `${action} is now ${key}.`,
+    swapped: (action, key, other, otherKey) =>
+      `${action} is now ${key}. ${other} took ${otherKey}.`,
+    reservedKey: 'Esc, Tab and system keys cannot be used.',
+    unknownKey: 'That key cannot be used. Try a letter, number or arrow.',
+    resetDone: 'Back to the starting keys.',
+    pauseNote: (key) => `${key} pauses. Esc always pauses.`,
   },
   talkPaces: {
     quiet: 'Quiet',
@@ -306,8 +381,7 @@ const ZH: UiStrings = {
   },
   badminton: {
     windowTitle: 'Corner Pup 羽毛球',
-    courtLabel:
-      '羽毛球场。A 和 D 移动，W 跳跃，S 扑救，J 扣杀，K 吊球，L 高远球，P 或 Esc 暂停。',
+    courtLabel: '羽毛球场。暂停时可以看到按键。按 Esc 暂停。',
     computer: '电脑',
     computerLevel: '电脑难度',
     raceTo: '目标分',
@@ -333,17 +407,59 @@ const ZH: UiStrings = {
     hudRaceTo: '目标分',
     hudRally: (count) => `拍数 ${count}`,
     hudBest: (count) => `最佳 ${count}`,
-    pausedHint: '按 P 或点击球场继续',
+    pausedHint: (key) => `按 ${key} 或点击球场继续`,
     matchWon: (name, high, low) => joinWords(name, `以 ${high} 比 ${low} 获胜`),
-    playAgainHint: '按 L 再来一局',
+    playAgainHint: (key) => `按 ${key} 再来一局`,
     scores: (name) => joinWords(name, '得分'),
     reasonOut: '出界',
     reasonNet: '下网',
     letsPlay: '开始吧',
-    pressToServe: '按 L 发球',
-    clickThenServe: '先点击球场，再按 L 发球',
-    firstServeHint: 'K 发短球，J 发平快球，A 和 D 移动。',
-    serveHint: '你发球：L 高远球，K 短球，J 平快球',
+    pressToServe: (key) => `按 ${key} 发球`,
+    clickThenServe: (key) => `先点击球场，再按 ${key} 发球`,
+    firstServeHint: (left, right, drop, smash) =>
+      `${drop} 发短球，${smash} 发平快球，${left} 和 ${right} 移动。`,
+    serveHint: (clear, drop, smash) =>
+      `你发球：${clear} 高远球，${drop} 短球，${smash} 平快球`,
+    players: '玩家',
+    playerCount: '玩家人数',
+    onePlayer: '1 人',
+    twoPlayers: '2 人',
+    leftPup: '左边的狗狗',
+    changeKeys: '修改按键',
+    hudPlayer1: '玩家 1',
+    hudPlayer2: '玩家 2',
+    playerToServe: (player, key) => `${player}：按 ${key} 发球`,
+    twoPlayerServeHint: (clear, drop, smash) =>
+      `发球：${clear} 高远球，${drop} 短球，${smash} 平快球`,
+  },
+  controls: {
+    heading: '按键',
+    hint: '点击一个按键，再按下你想用的键。按 Esc 取消。',
+    game: '游戏',
+    players: '玩家',
+    onePlayer: '1 人',
+    twoPlayers: '2 人',
+    player1: '玩家 1',
+    player2: '玩家 2',
+    reset: '恢复默认按键',
+    listening: '请按一个键',
+    cancelled: '已取消，按键没有改变。',
+    actions: {
+      left: '向左',
+      right: '向右',
+      jump: '跳跃',
+      dive: '扑救',
+      smash: '扣杀',
+      drop: '吊球',
+      clear: '高远球',
+    },
+    bound: (action, key) => `${action}现在是 ${key}。`,
+    swapped: (action, key, other, otherKey) =>
+      `${action}现在是 ${key}，${other}换成了 ${otherKey}。`,
+    reservedKey: 'Esc、Tab 和系统按键不能使用。',
+    unknownKey: '这个键不能使用，请换一个字母、数字或方向键。',
+    resetDone: '已恢复默认按键。',
+    pauseNote: (key) => `${key} 暂停，Esc 始终可以暂停。`,
   },
   talkPaces: {
     quiet: '安静',

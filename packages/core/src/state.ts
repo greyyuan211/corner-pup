@@ -8,12 +8,14 @@ import {
   MAX_NAME_LENGTH,
 } from './defaults.js';
 import { isLanguage } from './i18n.js';
+import { sanitizeKeybindings } from './keybindings.js';
 import { clampNeed, drainNeeds } from './needs.js';
 import type {
   BigSisterLook,
   Corner,
   CornerPupSettings,
   CpuLevel,
+  GameMode,
   Language,
   LittleSisterColorOverrides,
   LittleSisterColors,
@@ -54,6 +56,10 @@ export function isCorner(value: unknown): value is Corner {
 
 export function isTalkPace(value: unknown): value is TalkPace {
   return value === 'quiet' || value === 'sometimes' || value === 'chatty';
+}
+
+export function isGameMode(value: unknown): value is GameMode {
+  return value === '1p' || value === '2p';
 }
 
 export function isCpuLevel(value: unknown): value is CpuLevel {
@@ -213,7 +219,10 @@ export function hydratePersistedState(
       ? Math.floor(rawStats['wins'])
       : 0;
 
+  // A state saved before 2-player mode has no mode: that player was playing the
+  // computer, so it stays 1 player. Only a first launch starts on the default.
   const gamePrefs = {
+    mode: isGameMode(rawGamePrefs['mode']) ? rawGamePrefs['mode'] : ('1p' as const),
     cpuLevel: isCpuLevel(rawGamePrefs['cpuLevel'])
       ? rawGamePrefs['cpuLevel']
       : DEFAULT_GAME_PREFS.cpuLevel,
@@ -231,5 +240,6 @@ export function hydratePersistedState(
     needs,
     stats: { bestRally, wins },
     gamePrefs,
+    keybindings: sanitizeKeybindings(root['keybindings']),
   };
 }

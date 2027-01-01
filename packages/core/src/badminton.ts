@@ -1,4 +1,20 @@
-import type { CpuLevel, PlayAsSister, RaceToPoints, RandomSource } from './types.js';
+import {
+  swingSeconds,
+  type CourtSide,
+  type MatchPhase,
+  type PlayerIndex,
+  type PointReason,
+  type SisterRole,
+  type SwingKind,
+} from './court.js';
+import type {
+  CpuLevel,
+  GameMode,
+  PlayAsSister,
+  RaceToPoints,
+  RandomSource,
+} from './types.js';
+
 
 export const COURT_WIDTH = 900;
 export const COURT_HEIGHT = 380;
@@ -19,14 +35,10 @@ export const DIVE_SPEED = 620;
 export const DIVE_RECOVER_SEC = 0.36;
 export const DEFAULT_DIVE_DIST = 160;
 export const SWING_WINDOW_SEC = 0.22;
-export const SWING_ANIM_SEC = 0.26;
 export const POINT_PAUSE_SEC = 1.5;
 export const CPU_SERVE_DELAY_SEC = 1.0;
 export const BANNER_SEC = 1.3;
 
-export type SisterRole = 'little' | 'big';
-export type CourtSide = -1 | 1;
-export type PlayerIndex = 0 | 1;
 export type PlayerMode = 'ready' | 'dive' | 'recover';
 export type ShotInput = 'clear' | 'drop' | 'smash';
 export type ShotKind =
@@ -39,8 +51,6 @@ export type ShotKind =
   | 'drive'
   | 'lift';
 export type GameAction = 'jump' | 'dive' | ShotInput;
-export type MatchPhase = 'serve' | 'rally' | 'point' | 'over';
-export type PointReason = '' | 'out' | 'net';
 
 export interface CpuProfile {
   speed: number;
@@ -150,7 +160,10 @@ export interface BadmintonPlayer {
   diveDir: CourtSide;
   swingT: number;
   swingType: ShotInput;
+  /** Seconds left in the racket motion on screen. */
   swingAnim: number;
+  /** Which motion swingAnim is playing, so the art never has to guess. */
+  swingKind: SwingKind;
   leg: number;
   squash: number;
   happyT: number;
@@ -174,12 +187,20 @@ export interface BadmintonInputState {
 }
 
 export interface BadmintonConfig {
+  /** 1 player plays the computer; 2 players share the keyboard. */
+  mode: GameMode;
   cpuLevel: CpuLevel;
   raceToPoints: RaceToPoints;
   youPlay: PlayAsSister;
   littleSisterName: string;
   bigSisterName: string;
 }
+
+/** A config from before 2-player mode has no mode and plays as 1 player. */
+export type BadmintonConfigInput = Omit<BadmintonConfig, 'mode'> & { mode?: GameMode };
+
+/** Input for one player, or one entry per player when two people play. */
+export type BadmintonInputs = BadmintonInputState | readonly [BadmintonInputState, BadmintonInputState];
 
 export interface BadmintonState {
   config: BadmintonConfig;
@@ -213,13 +234,25 @@ export type BadmintonEvent =
       rally: number;
       bestRally: number;
     }
-  | {
-      type: 'match_over';
-      winner: PlayerIndex;
-      humanWon: boolean;
-      score: [number, number];
-      bestRally: number;
-    };
+  | MatchOverEvent;
+
+export interface MatchOverEvent {
+  type: 'match_over';
+  winner: PlayerIndex;
+  /** True when a person won: always in 2 players, player 1 in 1 player. */
+  humanWon: boolean;
+  mode: GameMode;
+  score: [number, number];
+  bestRally: number;
+}
+
+/**
+ * Only a person beating the computer counts toward the saved win total. A
+ * 2-player match still counts its best rally, but nobody beat the computer.
+ */
+export function countsAsComputerWin(ev: MatchOverEvent): boolean {
+  return ev.mode === '1p' && ev.humanWon;
+}
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -490,6 +523,7 @@ function makePlayer(index: PlayerIndex, side: CourtSide, human: boolean): Badmin
     swingT: 0,
     swingType: 'clear',
     swingAnim: 0,
+    swingKind: 'swing',
     leg: 0,
     squash: 0,
     happyT: 0,
@@ -516,9 +550,11 @@ export function getPlayerName(state: BadmintonState, player: BadmintonPlayer): s
 }
 
 export function applyRoster(state: BadmintonState): void {
-  const humanLittle = state.config.youPlay === 'little_sister';
-  state.players[0].role = humanLittle ? 'little' : 'big';
-  state.players[1].role = humanLittle ? 'big' : 'little';
+  const leftIsLittle = state.config.youPlay === 'little_sister';
+  state.players[0].role = leftIsLittle ? 'little' : 'big';
+  state.players[1].role = leftIsLittle ? 'big' : 'little';
+  state.players[0].human = true;
+  state.players[1].human = state.config.mode === '2p';
 }
 
 export function setupServe(state: BadmintonState): void {
@@ -555,11 +591,11 @@ export function setupServe(state: BadmintonState): void {
 }
 
 export function createBadmintonState(
-  config: BadmintonConfig,
+  config: BadmintonConfigInput,
   bestRally = 0,
 ): BadmintonState {
   const state: BadmintonState = {
-    config: { ...config },
+    config: { ...config, mode: config.mode ?? '1p' },
     players: [makePlayer(0, -1, true), makePlayer(1, 1, false)],
     shuttle: {
       x: 0,
@@ -615,10 +651,13 @@ export function updateBadmintonConfig(
 ): boolean {
   const prevRace = state.config.raceToPoints;
   const prevPlay = state.config.youPlay;
+  const prevMode = state.config.mode;
   state.config = { ...state.config, ...patch };
   applyRoster(state);
   const needsReset =
-    state.config.raceToPoints !== prevRace || state.config.youPlay !== prevPlay;
+    state.config.raceToPoints !== prevRace ||
+    state.config.youPlay !== prevPlay ||
+    state.config.mode !== prevMode;
   if (needsReset) {
     startNewMatch(state, true);
   }
@@ -649,20 +688,6 @@ export function getHitCenter(p: BadmintonPlayer): { x: number; y: number; r: num
   return { x: p.x + p.face * 24, y: p.y - 92, r: p.human ? 68 : 64 };
 }
 
-export function getRacketAngle(state: BadmintonState, p: BadmintonPlayer): number {
-  if (state.phase === 'serve' && state.players[state.server] === p && p.swingAnim <= 0) {
-    return 1.95;
-  }
-  if (p.swingAnim <= 0) {
-    return p.mode === 'dive' ? 1.3 : 0.9;
-  }
-  const k = 1 - p.swingAnim / SWING_ANIM_SEC;
-  if (k < 0.3) {
-    return 0.9 + (-1.9 - 0.9) * (k / 0.3);
-  }
-  return -1.9 + (1.7 + 1.9) * ((k - 0.3) / 0.7);
-}
-
 function jumpPlayer(p: BadmintonPlayer): void {
   if (p.onGround && p.mode === 'ready') {
     p.vy = JUMP_VY;
@@ -681,6 +706,13 @@ function divePlayer(
     p.modeT = dist / DIVE_SPEED;
     p.diveDir = dir;
   }
+}
+
+/** Starts a racket motion, unless the same kind is already playing out. */
+function startSwing(p: BadmintonPlayer, kind: SwingKind): void {
+  if (p.swingAnim > 0 && p.swingKind === kind) return;
+  p.swingKind = kind;
+  p.swingAnim = swingSeconds(kind);
 }
 
 function performServe(
@@ -711,7 +743,7 @@ function performServe(
   state.rally = 1;
   state.phase = 'rally';
   state.fresh = false;
-  p.swingAnim = SWING_ANIM_SEC;
+  startSwing(p, 'swing');
 
   events.push({ type: 'serve', kind: shot.kind, isHuman: p.human });
 }
@@ -741,7 +773,7 @@ function performHit(
 
   state.rally++;
   p.swingT = 0;
-  p.swingAnim = SWING_ANIM_SEC;
+  startSwing(p, type === 'smash' ? 'slam' : 'swing');
   state.fx.push({ x: sh.x, y: sh.y, age: 0, life: 0.3 });
 
   events.push({ type: 'hit', kind: shot.kind, isHuman: p.human });
@@ -896,6 +928,16 @@ function cpuThink(
   return Math.sign(dx) * cfg.speed * (Math.abs(dx) < 20 ? 0.5 : 1);
 }
 
+const NO_INPUT: BadmintonInputState = { left: false, right: false };
+
+function inputFor(keys: BadmintonInputs, index: PlayerIndex): BadmintonInputState {
+  if (Array.isArray(keys)) {
+    const pair = keys as readonly [BadmintonInputState, BadmintonInputState];
+    return pair[index] ?? NO_INPUT;
+  }
+  return index === 0 ? (keys as BadmintonInputState) : NO_INPUT;
+}
+
 function updatePlayer(
   state: BadmintonState,
   p: BadmintonPlayer,
@@ -1003,14 +1045,22 @@ function handleShuttleLanded(state: BadmintonState, events: BadmintonEvent[]): v
   awardPoint(state, winner, reason, events);
 }
 
+/**
+ * Runs one key press for one player. Player 1 is the pup on the left and is
+ * the default, so 1-player callers pass nothing extra. In 2 players, pass the
+ * player's own index; `keys` may be one player's input or both.
+ */
 export function triggerBadmintonAction(
   state: BadmintonState,
   action: GameAction,
-  keys: BadmintonInputState,
+  keys: BadmintonInputs,
   random: RandomSource = Math.random,
+  playerIndex: PlayerIndex = 0,
 ): BadmintonEvent[] {
   const events: BadmintonEvent[] = [];
-  const human = state.players[0];
+  const actor = state.players[playerIndex];
+  if (!actor.human) return events;
+  const isShot = action === 'clear' || action === 'drop' || action === 'smash';
 
   if (state.paused) {
     state.paused = false;
@@ -1018,17 +1068,17 @@ export function triggerBadmintonAction(
   }
 
   if (state.phase === 'over') {
-    if (action === 'clear' || action === 'drop' || action === 'smash') {
+    if (isShot) {
       startNewMatch(state, false);
     }
     return events;
   }
 
   if (state.phase === 'serve') {
-    if (state.server === 0 && (action === 'clear' || action === 'drop' || action === 'smash')) {
-      performServe(state, human, action, random, events);
+    if (state.server === playerIndex && isShot) {
+      performServe(state, actor, action, random, events);
     } else if (action === 'jump') {
-      jumpPlayer(human);
+      jumpPlayer(actor);
     }
     return events;
   }
@@ -1038,16 +1088,19 @@ export function triggerBadmintonAction(
   }
 
   if (action === 'jump') {
-    jumpPlayer(human);
+    jumpPlayer(actor);
   } else if (action === 'dive') {
-    const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const shuttleDir = Math.sign(state.shuttle.x - human.x);
-    const dir = (moveDir || shuttleDir || human.face) as CourtSide;
-    divePlayer(state, human, dir);
+    const input = inputFor(keys, playerIndex);
+    const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const shuttleDir = Math.sign(state.shuttle.x - actor.x);
+    const dir = (moveDir || shuttleDir || actor.face) as CourtSide;
+    divePlayer(state, actor, dir);
   } else {
-    human.swingT = SWING_WINDOW_SEC;
-    human.swingType = action;
-    human.swingAnim = SWING_ANIM_SEC;
+    actor.swingT = SWING_WINDOW_SEC;
+    actor.swingType = action;
+    const kind: SwingKind = action === 'smash' ? 'slam' : 'swing';
+    actor.swingKind = kind;
+    actor.swingAnim = swingSeconds(kind);
   }
 
   return events;
@@ -1056,7 +1109,7 @@ export function triggerBadmintonAction(
 export function stepBadminton(
   state: BadmintonState,
   dt: number,
-  keys: BadmintonInputState,
+  keys: BadmintonInputs,
   random: RandomSource = Math.random,
 ): BadmintonEvent[] {
   const events: BadmintonEvent[] = [];
@@ -1072,7 +1125,7 @@ export function stepBadminton(
   }
 
   for (const p of state.players) {
-    updatePlayer(state, p, dt, keys, random);
+    updatePlayer(state, p, dt, inputFor(keys, p.index), random);
   }
 
   const sh = state.shuttle;
@@ -1141,7 +1194,8 @@ export function stepBadminton(
         events.push({
           type: 'match_over',
           winner,
-          humanWon: winner === 0,
+          humanWon: state.config.mode === '2p' || winner === 0,
+          mode: state.config.mode,
           score: [state.score[0], state.score[1]],
           bestRally: state.bestRally,
         });

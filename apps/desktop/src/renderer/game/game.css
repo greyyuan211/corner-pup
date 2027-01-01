@@ -51,12 +51,14 @@ body {
 }
 
 .pause-card {
-  width: min(460px, calc(100% - 24px));
+  width: min(520px, calc(100% - 24px));
   background: rgba(255, 253, 248, 0.98);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: 0 10px 28px rgba(40, 40, 60, 0.18);
   padding: 12px 18px 14px;
+  max-height: 100%;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -86,9 +88,23 @@ body {
 }
 
 .pause-options {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.pause-options .field {
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.pause-options .flabel {
+  min-width: 0;
+}
+
+.pause-options .field[hidden] {
+  display: none;
 }
 
 .field {
@@ -140,9 +156,30 @@ body {
 
 .pause-keys {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  flex-direction: column;
+  gap: 5px;
   padding-top: 2px;
+}
+
+.key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 10px;
+}
+
+.key-who {
+  min-width: 50px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cocoa);
+}
+
+.key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--cocoa2);

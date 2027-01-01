@@ -10,6 +10,7 @@ import {
   isBigSisterLook,
   isCorner,
   isCpuLevel,
+  isGameMode,
   isLanguage,
   isLittleSisterLook,
   isPlayAsSister,
@@ -19,11 +20,13 @@ import {
   LANGUAGE_NAMES,
   languageFromLocale,
   sanitizeLittleSisterColors,
+  sanitizeKeybindings,
   sanitizeName,
   TalkScheduler,
   type Corner,
   type CornerPupSettings,
   type GamePrefs,
+  type KeybindingsState,
   type Language,
   type PersistedState,
   type TalkCategory,
@@ -34,6 +37,7 @@ import {
   type GameResultPayload,
   type PetCommandEvent,
   type PetMotionEvent,
+  type SettingsSection,
 } from '../shared/ipc.js';
 import { MannersMonitor } from './manners.js';
 import { getStateFilePath, loadPersistedState, savePersistedState } from './store.js';
@@ -313,6 +317,7 @@ function togglePetVisibility(): void {
 function updateGamePrefs(patch: Partial<GamePrefs>): PersistedState {
   const prev = state.gamePrefs;
   const next: GamePrefs = {
+    mode: isGameMode(patch.mode) ? patch.mode : prev.mode,
     cpuLevel: isCpuLevel(patch.cpuLevel) ? patch.cpuLevel : prev.cpuLevel,
     raceToPoints: isRaceToPoints(patch.raceToPoints) ? patch.raceToPoints : prev.raceToPoints,
     youPlay: isPlayAsSister(patch.youPlay) ? patch.youPlay : prev.youPlay,
@@ -320,6 +325,16 @@ function updateGamePrefs(patch: Partial<GamePrefs>): PersistedState {
   state = {
     ...state,
     gamePrefs: next,
+  };
+  persistNow();
+  broadcastState();
+  return state;
+}
+
+function updateKeybindings(raw: KeybindingsState): PersistedState {
+  state = {
+    ...state,
+    keybindings: sanitizeKeybindings(raw),
   };
   persistNow();
   broadcastState();
@@ -426,6 +441,7 @@ function openBadmintonWindow(): void {
 
   win.on('closed', () => {
     gameWindow = null;
+    raiseSettingsOverGame();
     restorePetAfterGame();
   });
 
@@ -445,11 +461,21 @@ function closeBadmintonWindow(): void {
   }
 }
 
-function openSettingsWindow(): void {
+// The game overlay floats above everything, so a settings window opened from it
+// has to float above the overlay or it would open hidden behind it.
+function raiseSettingsOverGame(): void {
+  if (!settingsWindow || settingsWindow.isDestroyed()) return;
+  const gameOpen = Boolean(gameWindow && !gameWindow.isDestroyed());
+  settingsWindow.setAlwaysOnTop(gameOpen, 'screen-saver');
+}
+
+function openSettingsWindow(section?: SettingsSection): void {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     if (settingsWindow.isMinimized()) settingsWindow.restore();
+    raiseSettingsOverGame();
     settingsWindow.show();
     settingsWindow.focus();
+    if (section) settingsWindow.webContents.send(IPC_CHANNELS.SETTINGS_SECTION, section);
     return;
   }
 
@@ -475,11 +501,15 @@ function openSettingsWindow(): void {
   settingsWindow.on('closed', () => {
     settingsWindow = null;
   });
+  raiseSettingsOverGame();
 
+  const hash = section ?? '';
   if (process.env['ELECTRON_RENDERER_URL']) {
-    void settingsWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/settings/index.html`);
+    void settingsWindow.loadURL(
+      `${process.env['ELECTRON_RENDERER_URL']}/settings/index.html${hash ? `#${hash}` : ''}`,
+    );
   } else {
-    void settingsWindow.loadFile(join(__dirname, '../renderer/settings/index.html'));
+    void settingsWindow.loadFile(join(__dirname, '../renderer/settings/index.html'), { hash });
   }
 }
 
@@ -661,6 +691,10 @@ function registerIpc(): void {
     return updateGamePrefs(patch);
   });
 
+  ipcMain.handle(IPC_CHANNELS.KEYBINDINGS_UPDATE, (_event, next: KeybindingsState) => {
+    return updateKeybindings(next);
+  });
+
   ipcMain.handle(IPC_CHANNELS.GAME_RECORD_RESULT, (_event, payload: GameResultPayload) => {
     return recordGameResult(payload);
   });
@@ -734,8 +768,8 @@ function registerIpc(): void {
     }
   });
 
-  ipcMain.on(IPC_CHANNELS.PET_OPEN_SETTINGS, () => {
-    openSettingsWindow();
+  ipcMain.on(IPC_CHANNELS.PET_OPEN_SETTINGS, (_event, section?: SettingsSection) => {
+    openSettingsWindow(section === 'controls' ? section : undefined);
   });
 
   ipcMain.on(IPC_CHANNELS.BADMINTON_OPEN, () => {
@@ -819,6 +853,12 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
       await new Promise((r) => setTimeout(r, 350));
       const settingsImage = await settingsWindow.webContents.capturePage();
       writeFileSync(join(CAPTURE_DIR, 'settings-window.png'), settingsImage.toPNG());
+      await settingsWindow.webContents.executeJavaScript(
+        "document.getElementById('controls')?.scrollIntoView({ block: 'start' })",
+      );
+      await new Promise((r) => setTimeout(r, 250));
+      const controlsImage = await settingsWindow.webContents.capturePage();
+      writeFileSync(join(CAPTURE_DIR, 'settings-controls.png'), controlsImage.toPNG());
     }
   }
 
@@ -878,6 +918,7 @@ async function runSmokeVerification(win: BrowserWindow): Promise<void> {
     stateFileExists: existsSync(getStateFilePath(app.getPath('userData'))),
     settings: state.settings,
     gamePrefs: state.gamePrefs,
+    keybindings: state.keybindings,
     badminton: badmintonSummary,
   };
   writeFileSync(

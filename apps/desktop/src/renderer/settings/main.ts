@@ -1,6 +1,13 @@
 import {
+  bindKey,
   BIG_SISTER_PRESET_NAMES,
+  buildKeyLabels,
   createDefaultState,
+  getUiStrings,
+  keyEventCode,
+  keyGroupsFor,
+  keyLabel,
+  resetKeyGroup,
   LITTLE_SISTER_DESIGNS,
   LITTLE_SISTER_LOOK_IDS,
   LITTLE_SISTER_PRESET_NAMES,
@@ -8,6 +15,10 @@ import {
   type BigSisterLook,
   type Corner,
   type CpuLevel,
+  type GameMode,
+  type KeyAction,
+  type KeyGroupId,
+  type KeyLayoutMap,
   type Language,
   type LittleSisterLook,
   type PersistedState,
@@ -17,6 +28,7 @@ import {
 } from '@corner-pup/core';
 import { drawBigSisterTile, drawDesignTile, fitText } from '@corner-pup/art';
 import { applyPageLanguage } from '../i18n.js';
+import { loadKeyLayout, watchKeyLayout } from '../keyboard-layout.js';
 
 let state: PersistedState = createDefaultState(Date.now());
 
@@ -56,6 +68,15 @@ const raceButtons = Array.from(
 const playAsButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-play-as]'),
 );
+const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode]'));
+const controlsModeButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-controls-mode]'),
+);
+const settingsCpuField = document.getElementById('settings-field-cpu') as HTMLDivElement;
+const settingsPlayAsLabel = document.getElementById('settings-play-as-label') as HTMLSpanElement;
+const controlsSection = document.getElementById('controls') as HTMLElement;
+const controlsGroups = document.getElementById('controls-groups') as HTMLDivElement;
+const controlsNote = document.getElementById('controls-note') as HTMLParagraphElement;
 const settingsPlayLittle = document.getElementById('settings-play-little') as HTMLButtonElement;
 const settingsPlayBig = document.getElementById('settings-play-big') as HTMLButtonElement;
 
@@ -175,6 +196,15 @@ function syncUI(): void {
     );
   }
 
+  const strings = getUiStrings(s.language);
+  const twoPlayers = state.gamePrefs.mode === '2p';
+  settingsCpuField.hidden = twoPlayers;
+  settingsPlayAsLabel.textContent = twoPlayers ? strings.badminton.leftPup : strings.badminton.youPlay;
+  for (const btn of modeButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['mode'] === state.gamePrefs.mode ? 'true' : 'false');
+  }
+  syncControls();
+
   settingsPlayLittle.textContent = fitText(s.littleSisterName || 'Pip', 12);
   settingsPlayBig.textContent = fitText(s.bigSisterName || 'Taro', 12);
   for (const btn of playAsButtons) {
@@ -183,6 +213,215 @@ function syncUI(): void {
       btn.dataset['playAs'] === state.gamePrefs.youPlay ? 'true' : 'false',
     );
   }
+}
+
+// ---- Controls: click a cap, press a key ------------------------------------
+
+const ACTION_ORDER: readonly KeyAction[] = [
+  'left',
+  'right',
+  'jump',
+  'dive',
+  'smash',
+  'drop',
+  'clear',
+];
+
+interface Listening {
+  group: KeyGroupId;
+  action: KeyAction;
+}
+
+let keyLayout: KeyLayoutMap | null = null;
+let listening: Listening | null = null;
+let controlsMode: GameMode | null = null;
+let controlsNoteText = '';
+let suppressCapClickUntil = 0;
+let rebuildingControls = false;
+
+function shownControlsMode(): GameMode {
+  return controlsMode ?? state.gamePrefs.mode;
+}
+
+function setNote(text: string): void {
+  controlsNoteText = text;
+  controlsNote.textContent = text;
+}
+
+function capLabel(group: KeyGroupId, action: KeyAction): string {
+  const code = state.keybindings[group]?.[action];
+  return code ? keyLabel(code, keyLayout) : '';
+}
+
+function syncControls(): void {
+  const t = getUiStrings(state.settings.language).controls;
+  const mode = shownControlsMode();
+  for (const btn of controlsModeButtons) {
+    btn.setAttribute('aria-pressed', btn.dataset['controlsMode'] === mode ? 'true' : 'false');
+  }
+
+  const groups = keyGroupsFor('badminton', mode);
+  const blocks: HTMLElement[] = [];
+  for (const spec of groups) {
+    const block = document.createElement('div');
+    block.className = 'kgroup';
+
+    const head = document.createElement('div');
+    head.className = 'kgroup-head';
+    const title = document.createElement('span');
+    title.textContent =
+      groups.length > 1 ? (spec.player === 0 ? t.player1 : t.player2) : t.player1;
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'mini';
+    reset.textContent = t.reset;
+    reset.addEventListener('click', () => {
+      stopListening();
+      void window.cornerPup
+        .updateKeybindings(resetKeyGroup(state.keybindings, spec.id))
+        .then((next) => {
+          state = next;
+          setNote(t.resetDone);
+          syncUI();
+        });
+    });
+    head.append(title, reset);
+
+    const grid = document.createElement('div');
+    grid.className = 'kgrid';
+    for (const action of ACTION_ORDER) {
+      const cell = document.createElement('div');
+      cell.className = 'kcell';
+      const name = document.createElement('span');
+      name.textContent = t.actions[action];
+      const cap = document.createElement('button');
+      cap.type = 'button';
+      cap.className = 'kcap';
+      const active = listening?.group === spec.id && listening.action === action;
+      cap.dataset['listening'] = active ? 'true' : 'false';
+      cap.textContent = active ? t.listening : capLabel(spec.id, action);
+      cap.setAttribute('aria-label', `${title.textContent} ${t.actions[action]}: ${capLabel(spec.id, action)}`);
+      cap.addEventListener('click', () => {
+        if (performance.now() < suppressCapClickUntil) return;
+        listening = { group: spec.id, action };
+        setNote(t.hint);
+        syncControls();
+        cap.focus();
+      });
+      cap.addEventListener('blur', () => {
+        if (!rebuildingControls && listening?.group === spec.id && listening.action === action) {
+          stopListening();
+        }
+      });
+      cell.append(name, cap);
+      grid.append(cell);
+    }
+    block.append(head, grid);
+    blocks.push(block);
+  }
+  rebuildingControls = true;
+  controlsGroups.replaceChildren(...blocks);
+  rebuildingControls = false;
+  if (listening) {
+    const caps = controlsGroups.querySelectorAll<HTMLButtonElement>('.kcap[data-listening="true"]');
+    caps[0]?.focus();
+  }
+  if (!listening && controlsNoteText === '') {
+    const labels = buildKeyLabels(state.keybindings, 'badminton', mode, keyLayout);
+    controlsNote.textContent = t.pauseNote(labels.pause);
+  } else {
+    controlsNote.textContent = controlsNoteText;
+  }
+}
+
+function stopListening(): void {
+  if (!listening) return;
+  listening = null;
+  suppressCapClickUntil = performance.now() + 250;
+  syncControls();
+}
+
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (!listening) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    const t = getUiStrings(state.settings.language).controls;
+    if (e.code === 'Escape') {
+      setNote(t.cancelled);
+      stopListening();
+      return;
+    }
+    const code = keyEventCode(e);
+    const target = listening;
+    const result = code ? bindKey(state.keybindings, target.group, target.action, code) : null;
+    if (!result || result.status === 'reserved') {
+      setNote(t.reservedKey);
+      return;
+    }
+    if (result.status === 'unknown') {
+      setNote(t.unknownKey);
+      return;
+    }
+    const key = keyLabel(code!, keyLayout);
+    const actionName = t.actions[target.action];
+    if (result.status === 'swapped' && result.swappedWith) {
+      const otherCode = result.state[result.swappedWith.group]?.[result.swappedWith.action] ?? '';
+      setNote(
+        t.swapped(
+          actionName,
+          key,
+          t.actions[result.swappedWith.action],
+          keyLabel(otherCode, keyLayout),
+        ),
+      );
+    } else {
+      setNote(t.bound(actionName, key));
+    }
+    listening = null;
+    suppressCapClickUntil = performance.now() + 250;
+    if (result.status === 'unchanged') {
+      syncControls();
+      return;
+    }
+    void window.cornerPup.updateKeybindings(result.state).then((next) => {
+      state = next;
+      syncUI();
+    });
+  },
+  true,
+);
+
+window.addEventListener(
+  'keyup',
+  (e) => {
+    if (listening || performance.now() < suppressCapClickUntil) {
+      e.preventDefault();
+    }
+  },
+  true,
+);
+
+for (const btn of modeButtons) {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset['mode'] as GameMode;
+    void applyGamePrefs({ mode });
+  });
+}
+
+for (const btn of controlsModeButtons) {
+  btn.addEventListener('click', () => {
+    stopListening();
+    controlsMode = btn.dataset['controlsMode'] as GameMode;
+    setNote('');
+    syncControls();
+  });
+}
+
+function showControlsSection(): void {
+  controlsSection.scrollIntoView({ block: 'start' });
 }
 
 async function applyPatch(patch: Parameters<typeof window.cornerPup.updateSettings>[0]): Promise<void> {
@@ -332,6 +571,16 @@ for (const btn of playAsButtons) {
 async function init(): Promise<void> {
   state = await window.cornerPup.getState();
   syncUI();
+  if (window.location.hash === '#controls') showControlsSection();
+  window.cornerPup.onSettingsSection((section) => {
+    if (section === 'controls') showControlsSection();
+  });
+  keyLayout = await loadKeyLayout();
+  watchKeyLayout((layout) => {
+    keyLayout = layout;
+    syncControls();
+  });
+  syncControls();
   window.cornerPup.onStateChanged((next) => {
     state = next;
     syncUI();
