@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Corner Pup settings</title>
+    <link rel="stylesheet" href="./settings.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="group">
+        <h1 class="heading">Little sister</h1>
+        <div class="designs" role="radiogroup" aria-label="Little sister design">
+          <button type="button" class="dtile" role="radio" aria-checked="true" data-design="rosebud">
+            <canvas width="150" height="124" data-dcanvas="rosebud" aria-hidden="true"></canvas>
+            <span class="dname">Rosebud<span class="rec">Recommended</span></span>
+          </button>
+          <button type="button" class="dtile" role="radio" aria-checked="false" data-design="lilac">
+            <canvas width="150" height="124" data-dcanvas="lilac" aria-hidden="true"></canvas>
+            <span class="dname">Lilac</span>
+          </button>
+          <button type="button" class="dtile" role="radio" aria-checked="false" data-design="seafoam">
+            <canvas width="150" height="124" data-dcanvas="seafoam" aria-hidden="true"></canvas>
+            <span class="dname">Seafoam</span>
+          </button>
+          <button type="button" class="dtile" role="radio" aria-checked="false" data-design="truffle">
+            <canvas width="150" height="124" data-dcanvas="truffle" aria-hidden="true"></canvas>
+            <span class="dname">Truffle</span>
+          </button>
+        </div>
+
+        <div class="rows">
+          <div class="field">
+            <span class="flabel">Name</span>
+            <span class="seg" role="group" aria-label="Little sister name presets">
+              <button type="button" data-pet-name="Pip" aria-pressed="true">Pip</button>
+              <button type="button" data-pet-name="Bean" aria-pressed="false">Bean</button>
+              <button type="button" data-pet-name="Mochi" aria-pressed="false">Mochi</button>
+            </span>
+            <input
+              type="text"
+              class="name-input"
+              id="pet-name-own"
+              placeholder="Or type one"
+              aria-label="Little sister own name"
+              maxlength="16"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="field">
+            <span class="flabel">Colors</span>
+            <label class="cpick">
+              <input type="color" class="color-input" id="color-fur" value="#f8d7de" />
+              Fur
+            </label>
+            <label class="cpick">
+              <input type="color" class="color-input" id="color-ears" value="#e99aaf" />
+              Ears
+            </label>
+            <label class="cpick">
+              <input type="color" class="color-input" id="color-bow" value="#b79ce6" />
+              Bow tie
+            </label>
+            <button type="button" class="mini" id="reset-colors">Reset colors</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="heading">Big sister</h2>
+        <div class="big-grid">
+          <canvas
+            id="big-preview"
+            class="big-canvas"
+            width="120"
+            height="110"
+            aria-label="Big sister preview"
+          ></canvas>
+          <div class="rows">
+            <div class="field">
+              <span class="flabel">Name</span>
+              <span class="seg" role="group" aria-label="Big sister name presets">
+                <button type="button" data-sis-name="Pepper" aria-pressed="true">Pepper</button>
+                <button type="button" data-sis-name="Juniper" aria-pressed="false">Juniper</button>
+                <button type="button" data-sis-name="Maple" aria-pressed="false">Maple</button>
+              </span>
+              <input
+                type="text"
+                class="name-input"
+                id="sis-name-own"
+                placeholder="Or type one"
+                aria-label="Big sister own name"
+                maxlength="16"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+
+            <div class="field">
+              <span class="flabel">Look</span>
+              <span class="seg" role="group" aria-label="Big sister look">
+                <button type="button" data-sis-look="charcoal" aria-pressed="true">
+                  <span class="sw sw-charcoal"></span>Charcoal
+                </button>
+                <button type="button" data-sis-look="silver" aria-pressed="false">
+                  <span class="sw sw-silver"></span>Silver
+                </button>
+                <button type="button" data-sis-look="hazel" aria-pressed="false">
+                  <span class="sw sw-hazel"></span>Hazel
+                </button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="heading">Desktop</h2>
+        <div class="desktop-row">
+          <div class="field">
+            <span class="flabel-auto">Corner</span>
+            <span class="seg" role="group" aria-label="Corner">
+              <button type="button" data-corner="left" aria-pressed="false">Bottom left</button>
+              <button type="button" data-corner="right" aria-pressed="true">Bottom right</button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel-auto">Talks</span>
+            <span class="seg" role="group" aria-label="Talk pace">
+              <button type="button" data-talk="quiet" aria-pressed="false">Quiet</button>
+              <button type="button" data-talk="sometimes" aria-pressed="true">Sometimes</button>
+              <button type="button" data-talk="chatty" aria-pressed="false">Chatty</button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel-auto">Sound</span>
+            <span class="seg" role="group" aria-label="Sound">
+              <button type="button" data-muted="false" aria-pressed="true">On</button>
+              <button type="button" data-muted="true" aria-pressed="false">Muted</button>
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

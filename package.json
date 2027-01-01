@@ -1,0 +1,28 @@
+{
+  "name": "corner-pup",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@corner-pup/desktop",
+    "typecheck": "tsc -b packages/core packages/art && npm run typecheck --workspace=@corner-pup/desktop",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:launch": "vitest run --config apps/desktop/vitest.launch.config.mts",
+    "build": "tsc -b packages/core packages/art && npm run build --workspace=@corner-pup/desktop"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
