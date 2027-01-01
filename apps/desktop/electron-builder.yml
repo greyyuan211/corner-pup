@@ -8,6 +8,11 @@ files:
   - package.json
 electronLanguages:
   - en-US
+# A per-user one-click installer names its install folder and the updater's cache
+# folder after the package name. The workspace name is the scoped "@corner-pup/desktop",
+# which would install to "Programs\@corner-pupdesktop"; this name only affects the build.
+extraMetadata:
+  name: corner-pup
 win:
   target:
     - target: nsis
