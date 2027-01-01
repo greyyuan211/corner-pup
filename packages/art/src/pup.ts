@@ -35,6 +35,7 @@ export interface DrawPupOptions {
   tilt?: number;
   racket?: boolean;
   racketAng?: number;
+  picture?: CanvasImageSource | null;
 }
 
 function drawDropEar(
@@ -527,6 +528,34 @@ export function drawPup(c: CanvasRenderingContext2D, o: DrawPupOptions): void {
   if (o.tilt) c.rotate(o.tilt);
   const sq = o.squash ?? 0;
   c.scale(1 + sq * 0.14, 1 - sq * 0.14);
+
+  if (o.picture) {
+    const rawW =
+      'naturalWidth' in o.picture
+        ? o.picture.naturalWidth
+        : 'width' in o.picture
+          ? Number(o.picture.width)
+          : 0;
+    const rawH =
+      'naturalHeight' in o.picture
+        ? o.picture.naturalHeight
+        : 'height' in o.picture
+          ? Number(o.picture.height)
+          : 0;
+    if (rawW > 0 && rawH > 0) {
+      const box = 92;
+      const fit = Math.min(box / rawW, box / rawH);
+      const drawW = rawW * fit;
+      const drawH = rawH * fit;
+      const yOffset = bob * 0.5 + (o.headDip ?? 0) * 0.35;
+      c.drawImage(o.picture, -drawW / 2, -drawH + yOffset, drawW, drawH);
+      if (o.racket) {
+        drawRacket(c, 20, -40 + bob, o.racketAng ?? 0.35, p);
+      }
+      c.restore();
+      return;
+    }
+  }
 
   const wag = Math.sin(t * (o.wag ?? 5)) * 0.55;
   c.save();

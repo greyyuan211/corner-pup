@@ -31,6 +31,10 @@ const H = 300;
 const FLOOR = 286;
 const DOZE_IDLE_SEC = 5 * 60;
 
+import { OwnPictureCache } from '../own-picture-cache.js';
+
+const ownPictures = new OwnPictureCache();
+
 const canvas = document.getElementById('pet-canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 const audio = new PetAudio();
@@ -218,7 +222,7 @@ function getButtons(): PetButtonSpec[] {
   return [
     { id: 'pet', x: pet.x + d * 68, y: pet.y - 104 },
     { id: 'feed', x: pet.x + d * 82, y: pet.y - 62 },
-    { id: 'play', x: pet.x + d * 70, y: pet.y - 20, disabled: true },
+    { id: 'play', x: pet.x + d * 70, y: pet.y - 20 },
   ];
 }
 
@@ -294,7 +298,8 @@ canvas.addEventListener('pointerdown', (e) => {
       startFeeding();
     } else {
       touchPet();
-      showBubbleText('Badminton is coming soon.', true);
+      pet.bubble = null;
+      window.cornerPup.openBadminton();
     }
     return;
   }
@@ -325,7 +330,7 @@ canvas.addEventListener('pointermove', (e) => {
 
   const btn = buttonAt(p);
   canvas.style.cursor =
-    btn && btn !== 'play'
+    btn
       ? 'pointer'
       : overPet(p)
         ? dragAttempt?.moved
@@ -554,6 +559,8 @@ function draw(t: number): void {
             ? 'flat'
             : 'w';
 
+  const pose = pet.eatT > 0 ? 'eat' : pet.happyT > 0 ? 'happy' : 'idle';
+
   drawPup(ctx, {
     x: pet.x,
     y: pet.y,
@@ -572,6 +579,7 @@ function draw(t: number): void {
     headDip: pet.mode === 'eat' ? 9 + Math.sin(t * 14) * 3 : sleeping ? 4 : 0,
     squash: pet.squash,
     tilt: pet.mode === 'drag' ? Math.sin(t * 6) * 0.12 : 0,
+    picture: ownPictures.getImage('little_sister', pose),
   });
 
   for (const part of pet.parts) {
@@ -655,6 +663,10 @@ async function init(): Promise<void> {
   });
 
   let last = nowSec();
+  ownPictures.setPictures(await window.cornerPup.getOwnPictures());
+  window.cornerPup.onOwnPicturesChanged((next) => {
+    ownPictures.setPictures(next);
+  });
   const frame = (): void => {
     const t = nowSec();
     const dt = Math.min(0.05, t - last);

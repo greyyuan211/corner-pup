@@ -1,17 +1,27 @@
 import {
   BIG_SISTER_PRESET_NAMES,
   createDefaultState,
+  createEmptyOwnPictures,
   LITTLE_SISTER_DESIGNS,
   LITTLE_SISTER_LOOK_IDS,
   LITTLE_SISTER_PRESET_NAMES,
+  PICTURE_POSES,
+  PICTURE_SISTERS,
   resolveLittleSisterColors,
+  resolveOwnPicture,
   type BigSisterLook,
   type Corner,
+  type CpuLevel,
   type LittleSisterLook,
+  type OwnPicturesBySister,
   type PersistedState,
+  type PicturePose,
+  type PictureSister,
+  type PlayAsSister,
+  type RaceToPoints,
   type TalkPace,
 } from '@corner-pup/core';
-import { drawBigSisterTile, drawDesignTile } from '@corner-pup/art';
+import { drawBigSisterTile, drawDesignTile, fitText } from '@corner-pup/art';
 
 let state: PersistedState = createDefaultState(Date.now());
 
@@ -39,6 +49,17 @@ const talkButtons = Array.from(
 const mutedButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>('[data-muted]'),
 );
+const cpuButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-cpu]'),
+);
+const raceButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-race]'),
+);
+const playAsButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-play-as]'),
+);
+const settingsPlayLittle = document.getElementById('settings-play-little') as HTMLButtonElement;
+const settingsPlayBig = document.getElementById('settings-play-big') as HTMLButtonElement;
 
 const petNameOwn = document.getElementById('pet-name-own') as HTMLInputElement;
 const sisNameOwn = document.getElementById('sis-name-own') as HTMLInputElement;
@@ -130,10 +151,40 @@ function syncUI(): void {
   for (const btn of mutedButtons) {
     btn.setAttribute('aria-pressed', String(s.muted) === btn.dataset['muted'] ? 'true' : 'false');
   }
+
+  for (const btn of cpuButtons) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset['cpu'] === state.gamePrefs.cpuLevel ? 'true' : 'false',
+    );
+  }
+
+  for (const btn of raceButtons) {
+    btn.setAttribute(
+      'aria-pressed',
+      Number(btn.dataset['race']) === state.gamePrefs.raceToPoints ? 'true' : 'false',
+    );
+  }
+
+  settingsPlayLittle.textContent = fitText(s.littleSisterName || 'Pip', 12);
+  settingsPlayBig.textContent = fitText(s.bigSisterName || 'Pepper', 12);
+  for (const btn of playAsButtons) {
+    btn.setAttribute(
+      'aria-pressed',
+      btn.dataset['playAs'] === state.gamePrefs.youPlay ? 'true' : 'false',
+    );
+  }
 }
 
 async function applyPatch(patch: Parameters<typeof window.cornerPup.updateSettings>[0]): Promise<void> {
   state = await window.cornerPup.updateSettings(patch);
+  syncUI();
+}
+
+async function applyGamePrefs(
+  patch: Parameters<typeof window.cornerPup.updateGamePrefs>[0],
+): Promise<void> {
+  state = await window.cornerPup.updateGamePrefs(patch);
   syncUI();
 }
 
@@ -241,12 +292,142 @@ for (const btn of mutedButtons) {
   });
 }
 
+for (const btn of cpuButtons) {
+  btn.addEventListener('click', () => {
+    const cpuLevel = btn.dataset['cpu'] as CpuLevel;
+    void applyGamePrefs({ cpuLevel });
+  });
+}
+
+for (const btn of raceButtons) {
+  btn.addEventListener('click', () => {
+    const raceToPoints = Number(btn.dataset['race']) as RaceToPoints;
+    void applyGamePrefs({ raceToPoints });
+  });
+}
+
+for (const btn of playAsButtons) {
+  btn.addEventListener('click', () => {
+    const youPlay = btn.dataset['playAs'] as PlayAsSister;
+    void applyGamePrefs({ youPlay });
+  });
+}
+
+let ownPictures: OwnPicturesBySister = createEmptyOwnPictures();
+
+const POSE_LABELS: Record<PicturePose, string> = {
+  idle: 'Idle',
+  happy: 'Happy',
+  eat: 'Eat',
+  play: 'Play',
+};
+
+function setOwnPictureError(sister: PictureSister, message: string): void {
+  const el = document.getElementById(
+    sister === 'little_sister' ? 'own-pics-error-little' : 'own-pics-error-big',
+  );
+  if (el) {
+    el.textContent = message;
+  }
+}
+
+function renderOwnPictures(): void {
+  for (const sister of PICTURE_SISTERS) {
+    const grid = document.querySelector<HTMLElement>(`[data-sister-grid="${sister}"]`);
+    const clearBtn = document.querySelector<HTMLButtonElement>(`[data-clear-sister="${sister}"]`);
+    if (!grid) continue;
+
+    const sisterPics = ownPictures[sister];
+    const hasAny = PICTURE_POSES.some((pose) => Boolean(sisterPics[pose]));
+    if (clearBtn) {
+      clearBtn.disabled = !hasAny;
+    }
+
+    grid.innerHTML = '';
+    for (const pose of PICTURE_POSES) {
+      const slot = document.createElement('div');
+      slot.className = 'own-pic-slot';
+
+      const thumb = document.createElement('div');
+      thumb.className = 'own-pic-thumb';
+      const direct = sisterPics[pose];
+      const resolved = resolveOwnPicture(sisterPics, pose);
+      if (direct) {
+        const img = document.createElement('img');
+        img.src = direct;
+        img.alt = `${sister} ${pose}`;
+        thumb.appendChild(img);
+      } else if (resolved) {
+        thumb.textContent = 'Uses Idle';
+      } else {
+        thumb.textContent = 'Drawn pup';
+      }
+
+      const label = document.createElement('span');
+      label.className = 'own-pic-label';
+      label.textContent = POSE_LABELS[pose];
+
+      const actions = document.createElement('div');
+      actions.className = 'own-pic-actions';
+
+      const chooseBtn = document.createElement('button');
+      chooseBtn.type = 'button';
+      chooseBtn.className = 'mini';
+      chooseBtn.textContent = direct ? 'Change' : 'Choose';
+      chooseBtn.addEventListener('click', () => {
+        setOwnPictureError(sister, '');
+        void window.cornerPup.pickOwnPicture(sister, pose).then((res) => {
+          ownPictures = res.pictures;
+          if (!res.ok) {
+            setOwnPictureError(sister, res.error);
+          }
+          renderOwnPictures();
+        });
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'mini';
+      removeBtn.textContent = 'Remove';
+      removeBtn.disabled = !direct;
+      removeBtn.addEventListener('click', () => {
+        setOwnPictureError(sister, '');
+        void window.cornerPup.removeOwnPicture(sister, pose).then((next) => {
+          ownPictures = next;
+          renderOwnPictures();
+        });
+      });
+
+      actions.append(chooseBtn, removeBtn);
+      slot.append(thumb, label, actions);
+      grid.appendChild(slot);
+    }
+  }
+}
+
+for (const sister of PICTURE_SISTERS) {
+  const clearBtn = document.querySelector<HTMLButtonElement>(`[data-clear-sister="${sister}"]`);
+  clearBtn?.addEventListener('click', () => {
+    setOwnPictureError(sister, '');
+    void window.cornerPup.clearSisterOwnPictures(sister).then((next) => {
+      ownPictures = next;
+      renderOwnPictures();
+    });
+  });
+}
+
 async function init(): Promise<void> {
   state = await window.cornerPup.getState();
+  ownPictures = await window.cornerPup.getOwnPictures();
   syncUI();
+  renderOwnPictures();
   window.cornerPup.onStateChanged((next) => {
     state = next;
     syncUI();
+  });
+  window.cornerPup.onOwnPicturesChanged((next) => {
+    ownPictures = next;
+    renderOwnPictures();
   });
 }
 

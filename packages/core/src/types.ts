@@ -12,6 +12,14 @@ export type RaceToPoints = 7 | 11 | 21;
 
 export type PlayAsSister = 'little_sister' | 'big_sister';
 
+export type PictureSister = PlayAsSister;
+
+export type PicturePose = 'idle' | 'happy' | 'eat' | 'play';
+
+export type SisterOwnPictures = Partial<Record<PicturePose, string>>;
+
+export type OwnPicturesBySister = Record<PictureSister, SisterOwnPictures>;
+
 export type EarStyle = 'drop' | 'fold' | 'round' | 'puff';
 
 export type MarkKind = 'heart' | 'star' | 'freckles' | 'blaze';

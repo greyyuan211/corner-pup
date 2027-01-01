@@ -66,6 +66,17 @@
             <button type="button" class="mini" id="reset-colors">Reset colors</button>
           </div>
         </div>
+
+        <div class="own-pics" id="own-pics-little">
+          <div class="own-pics-head">
+            <span class="flabel">Your own pictures</span>
+            <button type="button" class="mini" data-clear-sister="little_sister">
+              Use the drawn pup
+            </button>
+          </div>
+          <div class="own-pics-grid" data-sister-grid="little_sister"></div>
+          <div class="own-pics-error" id="own-pics-error-little" role="alert"></div>
+        </div>
       </section>
 
       <section class="group">
@@ -114,6 +125,17 @@
             </div>
           </div>
         </div>
+
+        <div class="own-pics" id="own-pics-big">
+          <div class="own-pics-head">
+            <span class="flabel">Your own pictures</span>
+            <button type="button" class="mini" data-clear-sister="big_sister">
+              Use the drawn pup
+            </button>
+          </div>
+          <div class="own-pics-grid" data-sister-grid="big_sister"></div>
+          <div class="own-pics-error" id="own-pics-error-big" role="alert"></div>
+        </div>
       </section>
 
       <section class="group">
@@ -141,6 +163,41 @@
             <span class="seg" role="group" aria-label="Sound">
               <button type="button" data-muted="false" aria-pressed="true">On</button>
               <button type="button" data-muted="true" aria-pressed="false">Muted</button>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="heading">Badminton</h2>
+        <div class="desktop-row">
+          <div class="field">
+            <span class="flabel-auto">Computer</span>
+            <span class="seg" role="group" aria-label="Computer level">
+              <button type="button" data-cpu="easy" aria-pressed="false">Easy</button>
+              <button type="button" data-cpu="normal" aria-pressed="true">Normal</button>
+              <button type="button" data-cpu="hard" aria-pressed="false">Hard</button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel-auto">Race to</span>
+            <span class="seg" role="group" aria-label="Points to win">
+              <button type="button" data-race="7" aria-pressed="true">7</button>
+              <button type="button" data-race="11" aria-pressed="false">11</button>
+              <button type="button" data-race="21" aria-pressed="false">21</button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel-auto">You play</span>
+            <span class="seg" role="group" aria-label="Your pup">
+              <button type="button" data-play-as="little_sister" id="settings-play-little" aria-pressed="true">
+                Pip
+              </button>
+              <button type="button" data-play-as="big_sister" id="settings-play-big" aria-pressed="false">
+                Pepper
+              </button>
             </span>
           </div>
         </div>

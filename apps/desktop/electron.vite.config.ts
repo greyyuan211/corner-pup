@@ -33,6 +33,7 @@ export default defineConfig({
         input: {
           pet: resolve(__dirname, 'src/renderer/pet/index.html'),
           settings: resolve(__dirname, 'src/renderer/settings/index.html'),
+          game: resolve(__dirname, 'src/renderer/game/index.html'),
         },
       },
     },

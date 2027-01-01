@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Corner Pup badminton</title>
+    <link rel="stylesheet" href="./game.css" />
+  </head>
+  <body>
+    <canvas
+      id="game-canvas"
+      tabindex="0"
+      aria-label="Badminton court. Use A and D to move, W to jump, S to dive, J to smash, K to drop, L to clear, P or Esc to pause."
+    ></canvas>
+
+    <div id="pause-backdrop" class="pause-backdrop" hidden>
+      <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="pause-head">
+          <h1 id="pause-title" class="pause-title">Paused</h1>
+          <span id="pause-wins" class="pause-stats"></span>
+        </div>
+
+        <div class="pause-options">
+          <div class="field">
+            <span class="flabel">Computer</span>
+            <span class="seg" role="group" aria-label="Computer level">
+              <button type="button" data-cpu="easy" aria-pressed="false">Easy</button>
+              <button type="button" data-cpu="normal" aria-pressed="true">Normal</button>
+              <button type="button" data-cpu="hard" aria-pressed="false">Hard</button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel">Race to</span>
+            <span class="seg" role="group" aria-label="Points to win">
+              <button type="button" data-race="7" aria-pressed="true">7</button>
+              <button type="button" data-race="11" aria-pressed="false">11</button>
+              <button type="button" data-race="21" aria-pressed="false">21</button>
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="flabel">You play</span>
+            <span class="seg" role="group" aria-label="Your pup">
+              <button type="button" data-play-as="little_sister" id="play-as-little" aria-pressed="true">
+                Pip
+              </button>
+              <button type="button" data-play-as="big_sister" id="play-as-big" aria-pressed="false">
+                Pepper
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <div class="pause-keys" aria-label="Keyboard controls">
+          <span><kbd>A</kbd> <kbd>D</kbd> Move</span>
+          <span><kbd>W</kbd> Jump</span>
+          <span><kbd>S</kbd> Dive</span>
+          <span><kbd>J</kbd> Smash</span>
+          <span><kbd>K</kbd> Drop</span>
+          <span><kbd>L</kbd> Clear</span>
+        </div>
+
+        <div class="pause-actions">
+          <button type="button" id="btn-resume" class="btn-primary">Resume</button>
+          <button type="button" id="btn-restart" class="btn-quiet">New match</button>
+          <button type="button" id="btn-close" class="btn-quiet">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
